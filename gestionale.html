@@ -1,0 +1,126 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Barrio's – Gestionale</title><style>
+body{margin:0;background:#141110;color:#F1E8D8;font:15px system-ui,sans-serif}main{max-width:900px;margin:auto;padding:8px}
+input,select,button{font:inherit;padding:10px;border:1px solid #6b5a3a;border-radius:8px;background:#2b2522;color:#F1E8D8;box-sizing:border-box}
+button{cursor:pointer}.r{display:flex;gap:6px;margin:6px 0;align-items:center}.r>*{flex:1;min-width:0}.on{background:#A8402C}
+.g{display:grid;grid-template-columns:44px repeat(3,minmax(0,1fr))}.head{position:sticky;top:0;background:#3a3330;z-index:2;text-align:center;font-weight:700}.head div{padding:12px 2px}
+.col{position:relative;height:840px;border-left:1px solid #ddd5;background:repeating-linear-gradient(#000 0 20px,#ffffff22 20px 21px)}
+.pausa{position:absolute;left:0;right:0;top:336px;height:84px;background:repeating-linear-gradient(45deg,#000 0 8px,#555 8px 10px)}
+.ev{position:absolute;left:2px;right:2px;overflow:hidden;background:#A8402C;border:1px solid #E8C877;border-radius:5px;padding:1px 4px;font-size:12px;line-height:1.3;text-align:left}
+.ev.blocco{background:#555}.ore span{display:block;height:84px;font-size:12px;color:#bbb}
+dialog{background:#2b2522;color:#F1E8D8;border:2px solid #B8903F;border-radius:10px;width:min(92vw,380px)}dialog::backdrop{background:#000b}
+dialog input,dialog select,dialog button,#login>*{width:100%;margin:4px 0}dialog a{color:#E8C877;margin-right:18px}[hidden]{display:none!important}
+</style></head><body><main>
+<div id="login"><h1>Barrio's Gestionale</h1><input id="pin" type="password" placeholder="Password">
+<label><input id="ricorda" type="checkbox" style="width:auto" checked> Ricordami su questo dispositivo</label><button class="on" onclick="entra()">Entra</button></div>
+<div id="app" hidden>
+<div class="r"><button onclick="vai(new Date())">Oggi</button><input id="date" type="date" onchange="vai(new Date(this.value+'T12:00'))"><button onclick="chiama()">Aggiorna</button><button onclick="esci()">Esci</button></div>
+<div class="r" id="giorni"></div><div id="tot"></div>
+<div id="disdette"></div><button onclick="reset()">Reimposta password cliente</button>
+<div class="g head" id="head"><div></div></div><div class="g" id="griglia"></div></div>
+</main>
+<dialog id="det"><div id="info"></div><button id="del" class="on">Cancella</button><button onclick="det.close()">Chiudi</button></dialog>
+<dialog id="nuovo"><strong>Aggiungi</strong>
+<select id="kind"><option value="cliente">Appuntamento cliente</option><option value="pausa">Pausa / chiusura</option></select>
+<select id="barber"></select><select id="service"></select>
+<input id="time" type="time"><input id="minutes" type="number" min="10" step="10" value="30" aria-label="Minuti">
+<input id="name" placeholder="Nome cliente"><input id="phone" type="tel" placeholder="Telefono">
+<button class="on" onclick="aggiungi()">Salva</button><button onclick="nuovo.close()">Chiudi</button></dialog>
+<script>
+const AGENDA_URL = "https://script.google.com/macros/s/AKfycbyT3zHhM-iVdKu4Dfyt46VSUwPlVl1f9ZVYrU-JNLZqRvc9a2lFJf6IeMtNsOPcZPob5A/exec";
+const $ = id => document.getElementById(id), det = $('det'), nuovo = $('nuovo');
+const BARBIERI = ['Ema Manzoni','Luca Flash','Rafa Calixto'], SERVIZI = [['BuzzCut',30],['Taglio Classico',40],['Taglio baby',30],['Rasatura testa',30],['Barba Deluxe',30],['Modellatura veloce',20],['Rasatura italiana',30],['Combo Taglio + Rasatura',60],['Combo Deluxe',90],['Combo Taglio + barba veloce',60]];
+const iso = d => d.toLocaleDateString('sv-SE'), min = t => +t.slice(0,2) * 60 + +t.slice(3);
+let pin = '';
+const durata = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + m % 60 + ' min' : ''}`;
+const quanto = e => e.from === 'Tutto' ? 'tutto il giorno' : durata(min(e.to) - min(e.from));
+function el(tag, text, parent, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e; }
+BARBIERI.forEach(n => { el('div', n.split(' ')[0], $('head')); $('barber').add(new Option(n)); });
+$('barber').add(new Option('Tutta la bottega (chiusura)', 'CHIUSO'));
+SERVIZI.forEach(([n]) => $('service').add(new Option(n)));
+$('service').onchange = () => $('minutes').value = SERVIZI[$('service').selectedIndex][1];
+async function chiama(extra = { action: 'list' }) {
+  const date = $('date').value;
+  try {
+    const r = await (await fetch(AGENDA_URL, { method: 'POST', body: JSON.stringify({ ...extra, pin, date }) })).json();
+    if (!r.ok) { if (r.error === 'Password errata.') esci(); alert(r.error); return false; }
+    $('login').hidden = true; $('app').hidden = false;
+    if (date === $('date').value) { mostra(r.events); $('disdette').textContent = (r.disdette || []).map(d => `Disdetta: ${d.name}, ${d.from} con ${d.barber}`).join(' • '); }
+    return true;
+  } catch (_) { alert('Connessione non riuscita. Premi Aggiorna e controlla l\'agenda.'); return false; }
+}
+function festivo(giorno) { // giorno: 'AAAA-MM-GG'
+  const [y, m, d] = giorno.split('-').map(Number);
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7;
+  const n = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114;
+  const pasqua = Date.UTC(y, Math.floor(n / 31) - 1, n % 31 + 1), g = Date.UTC(y, m - 1, d);
+  return ['01-01','01-06','04-25','05-01','06-02','08-15','08-26','10-04','11-01','12-08','12-25','12-26'].includes(giorno.slice(5))
+    || g === pasqua || g === pasqua + 864e5;
+}
+function mostra(eventi) {
+  const g = $('griglia'); g.textContent = '';
+  const ore = el('div', '', g, 'ore'); for (let h = 9; h < 19; h++) el('span', h + ':00', ore);
+  BARBIERI.forEach(nome => {
+    const col = el('div', '', g, 'col'); el('div', '', col, 'pausa');
+    col.onclick = ev => {
+      if (ev.target !== col && ev.target.className !== 'pausa') return;
+      const m = 540 + Math.floor((ev.clientY - col.getBoundingClientRect().top) / 21) * 15;
+      $('barber').value = nome; $('time').value = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+      nuovo.showModal();
+    };
+    eventi.filter(e => e.barber === nome || e.barber.toUpperCase().startsWith('CHIUSO')).forEach(e => {
+      const tutto = e.from === 'Tutto', a = tutto ? 540 : Math.max(540, min(e.from)), b = tutto ? 1140 : Math.min(1140, min(e.to));
+      if (b <= a) return;
+      const k = el('button', `${tutto ? '' : e.from + ' · '}${quanto(e)}\n${e.name || e.service || e.barber}\n${e.name ? e.service : ''}`, col, e.name ? 'ev' : 'ev blocco');
+      k.style.cssText = `top:${(a - 540) * 1.4}px;height:${(b - a) * 1.4 - 2}px;white-space:pre-line`;
+      k.onclick = () => dettaglio(e);
+    });
+  });
+  const c = eventi.filter(e => e.name);
+  [...$('head').children].slice(1).forEach((d, n) => {
+    const t = c.filter(e => e.barber === BARBIERI[n] && e.from !== 'Tutto').reduce((t, e) => t + min(e.to) - min(e.from), 0);
+    d.textContent = BARBIERI[n].split(' ')[0] + (t ? ' · ' + durata(t) : '');
+  });
+  $('tot').textContent = `${festivo($('date').value) ? 'FESTIVO, CHIUSO • ' : ''}${c.length} appuntamenti • ${durata(c.reduce((t, e) => t + (e.from === 'Tutto' ? 0 : min(e.to) - min(e.from)), 0))} di lavoro • incasso previsto € ${c.reduce((t, e) => t + e.price, 0)}`;
+}
+function dettaglio(e) {
+  const i = $('info'); i.textContent = '';
+  el('h3', `${e.from} – ${e.to} · ${e.barber}`, i); el('p', [e.service, e.name].filter(Boolean).join(' – '), i); el('p', 'Durata: ' + quanto(e), i);
+  if (e.phone) {
+    el('a', 'Chiama ' + e.phone, i).href = 'tel:' + e.phone;
+    el('a', 'WhatsApp', i).href = 'https://wa.me/' + (e.phone.length <= 10 ? '39' : '') + e.phone.replace(/^00/, '');
+  }
+  $('del').onclick = async () => { if (confirm('Cancellare questo evento?')) { det.close(); await chiama({ action: 'delete', id: e.id }); } };
+  det.showModal();
+}
+function vai(d) {
+  $('date').value = iso(d); const s = $('giorni'); s.textContent = '';
+  for (let n = -2; n <= 2; n++) {
+    const x = new Date(d); x.setDate(x.getDate() + n);
+    el('button', x.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' }), s, n ? '' : 'on').onclick = () => vai(x);
+  }
+  if (pin) chiama();
+}
+async function entra() {
+  pin = $('pin').value;
+  if (await chiama()) { try { if ($('ricorda').checked) localStorage.setItem('barrios-pin', pin); } catch (_) {} }
+}
+async function reset() {
+  const phone = prompt('Numero del cliente (verificalo di persona o richiamandolo):');
+  if (phone && await chiama({ action: 'reset', phone })) alert('Fatto: il cliente può registrarsi di nuovo.');
+}
+function esci() { pin = ''; try { localStorage.removeItem('barrios-pin'); } catch (_) {} $('app').hidden = true; $('login').hidden = false; }
+async function aggiungi() {
+  const chiuso = $('barber').value === 'CHIUSO', kind = chiuso ? 'pausa' : $('kind').value;
+  if (kind === 'cliente' && !$('name').value.trim()) return alert('Scrivi il nome del cliente.');
+  nuovo.close();
+  const ok = await chiama({ action: 'add', kind, barber: $('barber').value, service: kind === 'pausa' ? 'Pausa' : $('service').value,
+    time: $('time').value, minutes: $('minutes').value, name: kind === 'pausa' ? '' : $('name').value, phone: $('phone').value });
+  if (ok) $('name').value = $('phone').value = ''; else nuovo.showModal();
+}
+try { pin = localStorage.getItem('barrios-pin') || ''; } catch (_) {}
+vai(new Date());
+setInterval(() => { if (!$('app').hidden && !document.hidden && !det.open && !nuovo.open) chiama(); }, 120000);
+</script></body></html>
