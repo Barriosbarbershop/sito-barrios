@@ -1602,6 +1602,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
     || g === pasqua || g === pasqua + 864e5;
 }
     function isWorkingDay(dateStr) {
+      if (window.GIORNI && dateStr in window.GIORNI) return window.GIORNI[dateStr];
       if (dateStr && festivo(dateStr)) return false;
       if (!dateStr) return false;
       const parts = dateStr.split("-").map(Number);
@@ -2341,6 +2342,8 @@ footer.site-footer.pie{padding:18px 14px;font-size:.85rem;line-height:1.5}
 #privacy{max-width:min(92vw,520px);background:var(--paper);color:var(--ink);border:4px solid var(--gold);border-radius:8px;font-size:.9rem}
 section[id].nascosta{display:none}nav a.attiva{text-decoration:underline;text-underline-offset:6px}</style>
 <script>
+// giorni aperti o chiusi dal gestionale
+fetch(AGENDA_URL + "?date=2000-01-01&barber=x").then(r => r.json()).then(r => { window.GIORNI = r.giorni || {}; handleServiceOrDateChange(); }).catch(() => {});
 // una pagina alla volta
 (() => {
   const pagine = [..."home servizi prenota clienti shop galleria".split(" ")].map(id => document.getElementById(id));
