@@ -1077,6 +1077,21 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
 @keyframes neon{0%,55%,100%{opacity:1}70%,85%{opacity:.25;text-shadow:none}}
 @media (prefers-reduced-motion:reduce){.neon{animation:none}}
 </style>
+<style>
+#tessera{position:relative;overflow:hidden;border-radius:16px;padding:16px;color:#F1E8D8;background:linear-gradient(135deg,#3a2318,#6b3a28 55%,#2A1A12);border:3px solid var(--gold);box-shadow:0 12px 26px #0006;transition:transform .2s}
+#tessera::after{content:"";position:absolute;inset:-60% -30%;background:linear-gradient(115deg,transparent 42%,#ffe9a855 50%,transparent 58%);animation:luce 4s ease-in-out infinite;pointer-events:none}
+@keyframes luce{0%{transform:translateX(-60%)}60%,100%{transform:translateX(60%)}}
+.grado{color:#E8C877;letter-spacing:2px;text-transform:uppercase;font-size:.75rem}
+.timbri{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.timbri span{aspect-ratio:1;border:2px dashed #E8C877;border-radius:50%;display:grid;place-items:center}
+.timbri span.si{background:var(--vermilion);border-style:solid;animation:timbro .5s both}
+@keyframes timbro{from{transform:scale(2.4) rotate(-40deg);opacity:0}}
+.prossimo{text-align:center;margin-top:14px;border:3px solid var(--gold);border-radius:12px;padding:12px;background:var(--paper)}
+.prossimo img{width:84px;height:84px;border-radius:50%;border:3px solid var(--vermilion)}
+.conto{display:flex;justify-content:center;gap:8px;margin:8px 0}.conto b{background:#2A1A12;color:#ffe3e8;border-radius:8px;padding:8px 10px;min-width:54px;font-size:1.3rem;text-shadow:0 0 8px #ff2e4d}.conto small{display:block;font-size:.6rem;text-shadow:none}
+.azioni{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+@media (prefers-reduced-motion:reduce){#tessera::after,.timbri span.si{animation:none}}
+</style>
 </head>
 <body>
   <div class="barber-stripe"></div>
@@ -1324,7 +1339,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
           <button type="button" class="ac-link" onclick="document.getElementById('privacy').showModal()">Informativa privacy</button>
           <button type="button" id="ac-cambia" class="ac-link">Non hai un account? Registrati</button>
         </form>
-        <div id="ac-dash" hidden><h3 class="font-display" id="ac-ciao"></h3><div id="ac-lista"></div><button type="button" class="ac-link" id="ac-esci">Esci</button></div>
+        <div id="ac-dash" hidden><div id="ac-bella"></div><div id="ac-lista"></div><button type="button" class="ac-link" id="ac-esci">Esci</button></div>
       </div>
     </div>
   </section>
@@ -1479,7 +1494,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
       { id: "rasatura-testa", name: "Rasatura testa misura unica", category: "tagli", duration: 30, price: 20 },
 
       { id: "barba-deluxe", name: "Barba DELUXE (con panni e shampoo)", category: "barba", duration: 30, price: 30 },
-      { id: "modellatura-veloce", name: "Modellatura barba veloce", category: "barba", duration: 20, price: 20 },
+      { id: "modellatura-veloce", name: "Modellatura barba veloce", category: "barba", duration: 30, price: 20 },
       { id: "rasatura-italiana", name: "Rasatura barba tradizionale all'italiana", category: "barba", duration: 30, price: 25 },
 
       { id: "combo-rasatura", name: "Combo Taglio di capelli e Rasatura tradizionale", category: "combo", duration: 60, price: 45 },
@@ -2271,6 +2286,56 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
   }, 4000);
 })();
 </script>
+<script>
+// area clienti interattiva
+(() => {
+  const ID = {'BuzzCut':'buzzcut','Taglio Classico':'classico','Taglio baby':'baby','Rasatura testa':'rasatura-testa','Barba Deluxe':'barba-deluxe','Modellatura veloce':'modellatura-veloce','Rasatura italiana':'rasatura-italiana','Combo Taglio + Rasatura':'combo-rasatura','Combo Deluxe':'combo-deluxe','Combo Taglio + barba veloce':'combo-veloce'};
+  let timer;
+  const el = (tag, cls, testo, dove) => { const e = document.createElement(tag); e.className = cls; e.textContent = testo; dove.append(e); return e; };
+  function prenotaAncora(x) {
+    const s = document.getElementById("booking-service"), b = document.getElementById("booking-barber");
+    if (ID[x.service]) s.value = ID[x.service];
+    b.value = x.barber; b.dispatchEvent(new Event("change"));
+    document.getElementById("prenota").scrollIntoView();
+  }
+  function calendario(a) {
+    const f = t => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, "");
+    const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Barrios//IT","BEGIN:VEVENT","UID:" + a.start + "@barrios","DTSTAMP:" + f(Date.now()),"DTSTART:" + f(a.start),"DTEND:" + f(a.end),
+      "SUMMARY:Barrio's: " + a.service + " con " + a.barber,"LOCATION:Via P. Ruggeri da Stabello 72/A\\, Bergamo","BEGIN:VALARM","TRIGGER:-PT2H","ACTION:DISPLAY","DESCRIPTION:Barrio's","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+    const l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); l.download = "barrios.ics"; l.click();
+  }
+  window.areaBella = (r, box) => {
+    clearInterval(timer); box.textContent = "";
+    const v = r.visite || 0, t = el("div", "", "", box); t.id = "tessera";
+    el("div", "grado", v >= 10 ? "Gente del Barrio" : v >= 3 ? "Amico del Barrio" : "Nuovo nel Barrio", t);
+    el("h3", "font-display", r.profile.name, t);
+    el("div", "", v + (v === 1 ? " visita" : " visite") + " nell'ultimo anno", t);
+    const g = el("div", "timbri", "", t);
+    for (let i = 0; i < 10; i++) { const c = el("span", i < v ? "si" : "", i < v ? "✂" : "", g); c.style.animationDelay = i * .1 + "s"; }
+    t.onpointermove = e => { const q = t.getBoundingClientRect(); t.style.transform = `perspective(600px) rotateY(${((e.clientX - q.left) / q.width - .5) * 10}deg) rotateX(${(.5 - (e.clientY - q.top) / q.height) * 10}deg)`; };
+    t.onpointerleave = () => t.style.transform = "";
+    const a = [...r.bookings].sort((x, y) => x.start - y.start)[0];
+    if (a && a.start) {
+      const p = el("div", "prossimo", "", box), img = document.querySelector(`#barber-pick button[data-nome="${a.barber}"] img`);
+      if (img) el("img", "", "", p).src = img.src;
+      el("div", "", `Ti aspetta ${a.barber.split(" ")[0]} · ${a.when}`, p);
+      const conto = el("div", "conto", "", p);
+      const batti = () => {
+        const m = Math.max(0, Math.floor((a.start - Date.now()) / 60000)); conto.textContent = "";
+        [[Math.floor(m / 1440), "giorni"], [Math.floor(m / 60) % 24, "ore"], [m % 60, "min"]].forEach(([n, u]) => el("small", "", u, el("b", "", n, conto)));
+      };
+      batti(); timer = setInterval(batti, 30000);
+      const az = el("div", "azioni", "", p);
+      el("button", "btn-old", "Salva nel calendario", az).onclick = () => calendario(a);
+      const m = el("a", "btn-old", "Come arrivare", az); m.href = "https://maps.google.com/?q=Via+Ruggeri+da+Stabello+72A+Bergamo"; m.target = "_blank"; m.rel = "noopener";
+    }
+    const ancora = r.ultima || a;
+    const b = el("button", "btn-old", ancora ? `Il solito: ${ancora.service} con ${ancora.barber.split(" ")[0]}` : "Prenota il tuo primo taglio", box);
+    b.type = "button"; b.style.cssText = "width:100%;margin:14px 0";
+    b.onclick = () => ancora ? prenotaAncora(ancora) : document.getElementById("prenota").scrollIntoView();
+  };
+})();
+</script>
 <style>.tel{display:flex;gap:6px;align-items:center}.tel input{flex:1;min-width:0}#ac-form .field-control,#ac-form label,#ac-form .btn-old{margin:5px 0;display:block}
 .ac-link{background:none;border:0;text-decoration:underline;color:var(--sepia);margin-top:10px;cursor:pointer;font:inherit}.ac-app{border-top:2px dashed var(--sepia);padding:10px 0}</style>
 <script>
@@ -2286,7 +2351,7 @@ function leggiToken() { try { return localStorage.getItem("barrios-token") || se
     $("ac-form").hidden = dentro; $("ac-dash").hidden = !dentro;
     $("header-auth-label").textContent = dentro ? r.profile.name.split(" ")[0] : "Accedi";
     if (!dentro) return;
-    $("ac-ciao").textContent = "Ciao " + r.profile.name;
+    window.areaBella(r, $("ac-bella"));
     [["booking-name", r.profile.name], ["booking-phone", r.profile.phone.slice(2)], ["booking-email", r.profile.email]].forEach(([id, v]) => { if ($(id) && !$(id).value) $(id).value = v; });
     const lista = $("ac-lista"); lista.textContent = r.bookings.length ? "" : "Nessun appuntamento in programma.";
     r.bookings.forEach(a => {
