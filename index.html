@@ -1350,7 +1350,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
       <div class="section-head" style="text-align:center;"><h2 class="font-display">Area Clienti</h2><p>I tuoi appuntamenti. Puoi cancellarli fino a 3 ore prima.</p></div>
       <div class="flash-card" style="padding:16px; margin-top:16px;">
         <form id="ac-form">
-          <div id="ac-nuovo" hidden><input class="field-control" id="ac-name" placeholder="Nome e cognome" autocomplete="name"><input class="field-control" id="ac-email" type="email" placeholder="Email" autocomplete="email"><select class="field-control" id="ac-mese"><option value="">Mese di compleanno (facoltativo)</option><option value="1">Gennaio</option><option value="2">Febbraio</option><option value="3">Marzo</option><option value="4">Aprile</option><option value="5">Maggio</option><option value="6">Giugno</option><option value="7">Luglio</option><option value="8">Agosto</option><option value="9">Settembre</option><option value="10">Ottobre</option><option value="11">Novembre</option><option value="12">Dicembre</option></select><input class="field-control" id="ac-codice" placeholder="Codice amico (facoltativo)"></div>
+          <div id="ac-nuovo" hidden><input class="field-control" id="ac-name" placeholder="Nome e cognome" autocomplete="name"><input class="field-control" id="ac-email" type="email" placeholder="Email" autocomplete="email"><select class="field-control" id="ac-mese"><option value="">Mese di compleanno (facoltativo)</option><option value="1">Gennaio</option><option value="2">Febbraio</option><option value="3">Marzo</option><option value="4">Aprile</option><option value="5">Maggio</option><option value="6">Giugno</option><option value="7">Luglio</option><option value="8">Agosto</option><option value="9">Settembre</option><option value="10">Ottobre</option><option value="11">Novembre</option><option value="12">Dicembre</option></select></div>
           <div class="tel"><span>+39</span><input class="field-control" id="ac-phone" type="tel" placeholder="333 1234567" autocomplete="tel-national" required></div>
           <input class="field-control" id="ac-pass" type="password" placeholder="Password (almeno 8 caratteri)" required minlength="8">
           <label><input type="checkbox" id="ac-resta" checked> Resta collegato</label>
@@ -1429,7 +1429,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
   <dialog id="privacy">
           <p>Titolare del trattamento: Barrio's Barber Shop SNC, all'indirizzo qui sopra, email barriosbarbershopit@gmail.com.</p>
           <p>Nome, telefono ed email servono solo a gestire prenotazioni e ordini (art. 6.1.b GDPR). Senza questi dati non possiamo registrarli.</p>
-          <p>Le prenotazioni sono salvate su Google Calendar; gli ordini inviati con WhatsApp passano da quel servizio. Google e WhatsApp possono trattare dati anche fuori dall'UE. Se crei un account, nome, telefono, email, password (cifrata) e, se li indichi, mese di compleanno e codice amico sono salvati nel nostro progetto Google per mostrarti e cancellare i tuoi appuntamenti; puoi chiederne la cancellazione in bottega o via email. Il sito carica i caratteri da Google Fonts, che riceve il tuo indirizzo IP.</p>
+          <p>Le prenotazioni sono salvate su Google Calendar; gli ordini inviati con WhatsApp passano da quel servizio. Google e WhatsApp possono trattare dati anche fuori dall'UE. Se crei un account, nome, telefono, email, password (cifrata) e, se li indichi, mese di compleanno sono salvati nel nostro progetto Google per mostrarti e cancellare i tuoi appuntamenti; puoi chiederne la cancellazione in bottega o via email. Il sito carica i caratteri da Google Fonts, che riceve il tuo indirizzo IP.</p>
           <p>Conserviamo i dati delle prenotazioni per un massimo di 12 mesi. Puoi chiedere accesso, correzione, cancellazione, limitazione, portabilità o opporti scrivendo all'email indicata, e presentare reclamo al Garante per la protezione dei dati personali.</p>
         <button type="button" class="btn-old" onclick="this.closest('dialog').close()">Chiudi</button></dialog>
 
@@ -2338,7 +2338,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
     const l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); l.download = "barrios.ics"; l.click();
   }
   // PREMI: scrivete qui cosa regalate
-  const PREMI = { decimo: "un premio in bottega", amico: "un premio per te e per il tuo amico", compleanno: "un regalo in bottega" };
+  const PREMI = { decimo: "un premio in bottega", compleanno: "un regalo in bottega" };
   const scheda = (box, titolo, testo) => { const d = el("div", "scheda", "", box); el("h4", "", titolo, d); el("p", "", testo, d); return d; };
   async function prendi(x, ultima) {
     const s = document.getElementById("booking-service"), d = document.getElementById("booking-date"), b = document.getElementById("booking-barber");
@@ -2365,11 +2365,6 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
         const b = el("button", "btn-old", `${x.date.slice(8)}/${x.date.slice(5, 7)} ${x.time} · ${x.barber.split(" ")[0]}`, d);
         b.type = "button"; b.onclick = () => prendi(x, r.ultima);
       });
-    }
-    if (r.codice) {
-      const d = scheda(box, "🤝 Porta un amico", `Il tuo codice: ${r.codice}. Amici già venuti: ${r.amici || 0}. Per ognuno: ${PREMI.amico}.`);
-      const a = el("a", "btn-old", "Invia su WhatsApp", d); a.target = "_blank"; a.rel = "noopener";
-      a.href = "https://wa.me/?text=" + encodeURIComponent(`Vieni da Barrio's! Registrati col mio codice ${r.codice} ${location.href.split("#")[0]}#clienti`);
     }
     if (!r.mese) {
       const d = scheda(box, "🎂 Il tuo compleanno", "Scegli il mese per ricevere il regalo."), sel = document.getElementById("ac-mese").cloneNode(true);
@@ -2459,7 +2454,7 @@ function leggiToken() { try { return localStorage.getItem("barrios-token") || se
   $("ac-form").onsubmit = async e => {
     e.preventDefault(); $("ac-vai").disabled = true;
     try {
-      const r = await chiedi({ client: nuovo ? "register" : "login", name: $("ac-name").value, mese: $("ac-mese").value, codice: $("ac-codice").value, email: $("ac-email").value, phone: tel39($("ac-phone").value), password: $("ac-pass").value });
+      const r = await chiedi({ client: nuovo ? "register" : "login", name: $("ac-name").value, mese: $("ac-mese").value, email: $("ac-email").value, phone: tel39($("ac-phone").value), password: $("ac-pass").value });
       if (!r.ok) alert(r.error);
       else {
         window.acToken = r.token;
