@@ -1226,7 +1226,8 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
       <h3 class="font-display">Passa a trovarci</h3>
       <p>Mar – Sab · 09:00 – 19:00<br>Via P. Ruggeri da Stabello 72/A, Bergamo</p>
       <a class="btn-old" href="https://www.google.com/maps/search/?api=1&query=Barrio%27s+Barber+Shop+Bergamo&query_place_id=ChIJf3HkUylRgUcRYMftK8xEs2s" target="_blank" rel="noopener">Come arrivare</a>
-      <a class="btn-old" href="https://wa.me/393516048101" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn-old" href="tel:+393516048101">Contatto</a>
+      <a class="btn-old" href="#prenota">Prenota</a>
     </div>
   </section>
 
@@ -2580,6 +2581,18 @@ function tastiCalendario(giorno, da, a, servizio, barbiere) {
     c.onclick = () => { b.click(); document.getElementById("prenota").scrollIntoView(); };
     crew.append(c);
   });
+})();
+</script>
+<style>
+.hero-azioni{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
+.hero-azioni .btn-old{margin:0}
+@media (min-width:700px){.hero-azioni{flex-direction:row;justify-content:center}
+ #home-extra{max-width:1100px}#home-extra .hx-voci{grid-template-columns:repeat(3,1fr);gap:18px}#home-extra .hx-voci>*{min-height:340px}}
+</style>
+<script>
+(() => {
+  const a = document.querySelector('#home a[href="#prenota"]'), b = document.querySelector("#home .recensione"), box = document.createElement("div");
+  box.className = "hero-azioni"; a.before(box); box.append(a, b);
 })();
 </script>
 </body>
