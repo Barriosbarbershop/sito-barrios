@@ -1108,6 +1108,14 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
 @keyframes scorre{to{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){.messico *{animation:none!important}.mx-nastro{white-space:normal}.mx-nastro span{padding:0}}
 </style><style>.scheda{margin-top:12px;border:3px solid var(--gold);border-radius:12px;padding:12px;background:var(--paper);text-align:center}.scheda h4{margin:0 0 4px}.scheda p{margin:0 0 8px}.scheda .btn-old{margin:4px}.barra{height:14px;border:2px solid var(--sepia);border-radius:9px;overflow:hidden}.barra i{display:block;height:100%;background:var(--vermilion);transition:width 1s}.festa{animation:festa 1.2s ease-in-out infinite}@keyframes festa{50%{transform:scale(1.03);box-shadow:0 0 18px #e8b83d}}@media (prefers-reduced-motion:reduce){.festa{animation:none}}</style>
+<style>#home-extra{padding:26px 12px;max-width:760px;margin:auto}#home-extra.nascosta{display:none}
+.hx-t{text-align:center;background:var(--paper);border:5px solid var(--gold);border-radius:6px;padding:8px;margin:0 0 14px}
+.hx-voci{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.hx-voci a{aspect-ratio:4/5;display:flex;flex-direction:column;justify-content:flex-end;padding:10px;color:#F1E8D8;text-decoration:none;background-size:cover;background-position:center;background-color:#3a2318;border:4px solid var(--gold);border-radius:10px;box-shadow:var(--shadow-lg);transition:transform .2s}
+.hx-voci a:active,.hx-voci a:hover{transform:scale(1.04) rotate(-1deg)}.hx-voci b{font-size:1.15rem}.hx-voci span{font-size:.75rem}
+.hx-nastro{margin:22px -12px;background:#2A1A12;color:#E8C877;text-align:center;padding:10px;font-family:var(--font-display)}
+.hx-crew{display:flex;justify-content:center;gap:12px}.hx-crew button{flex:1;max-width:130px;background:var(--paper);border:3px solid var(--gold);border-radius:12px;padding:8px;font:inherit;color:var(--ink);cursor:pointer}.hx-crew img{width:100%;border-radius:50%;display:block;margin-bottom:4px}
+.hx-info{text-align:center;background:var(--paper);border:5px solid var(--gold);border-radius:8px;padding:14px;margin-top:22px}.hx-info .btn-old{margin:4px}</style>
 </head>
 <body>
   <div class="barber-stripe"></div>
@@ -1208,6 +1216,20 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
   <!-- ===================================================================
        3. LISTINO SERVIZI (SENZA PREZZI)
        =================================================================== -->
+  <section id="home-extra">
+    <h2 class="font-display hx-t">Benvenuto nel Barrio</h2>
+    <div class="hx-voci" id="hx-voci"></div>
+    <div class="hx-nastro">✂ Classics never die ✂ Haircuts &amp; hot towel shaves ✂</div>
+    <h2 class="font-display hx-t">La Crew</h2>
+    <div class="hx-crew" id="hx-crew"></div>
+    <div class="hx-info">
+      <h3 class="font-display">Passa a trovarci</h3>
+      <p>Mar – Sab · 09:00 – 19:00<br>Via P. Ruggeri da Stabello 72/A, Bergamo</p>
+      <a class="btn-old" href="https://www.google.com/maps/search/?api=1&query=Barrio%27s+Barber+Shop+Bergamo&query_place_id=ChIJf3HkUylRgUcRYMftK8xEs2s" target="_blank" rel="noopener">Come arrivare</a>
+      <a class="btn-old" href="https://wa.me/393516048101" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+  </section>
+
   <section id="servizi" class="services-section">
     <div class="container">
       <div class="section-head">
@@ -1413,6 +1435,8 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
     <div class="section-head" style="text-align:center;"><h2 class="font-display">Corsi Barrio's</h2>
       <p>In futuro faremo anche i corsi di barberia. Restate sintonizzati: le novità arriveranno qui!</p></div>
   </section>
+
+  
 
   <footer class="site-footer pie">
     <div class="pie-griglia">
@@ -2377,6 +2401,13 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
   }
 window.areaBella = (r, box) => {
     setTimeout(() => extra(r, box));
+    setTimeout(() => {
+      const p = box.querySelector(".prossimo");
+      if (!p) return;
+      box.prepend(p);
+      const primo = [...r.bookings].sort((x, y) => x.start - y.start)[0], riga = document.querySelectorAll("#ac-lista .ac-app")[r.bookings.indexOf(primo)];
+      if (riga) { p.querySelector(".azioni").append(riga.querySelector("button")); riga.remove(); }
+    });
     clearInterval(timer); box.textContent = "";
     const v = r.visite || 0, t = el("div", "", "", box); t.id = "tessera";
     el("div", "grado", v >= 10 ? "Gente del Barrio" : v >= 3 ? "Amico del Barrio" : "Nuovo nel Barrio", t);
@@ -2488,10 +2519,8 @@ fetch(AGENDA_URL + "?date=2000-01-01&barber=x").then(r => r.json()).then(r => { 
   const pagine = [..."home servizi prenota clienti shop galleria corsi".split(" ")].map(id => document.getElementById(id));
   function apri(id) {
     if (!pagine.some(p => p.id === id)) id = "home";
-    const home = document.getElementById("home"), prenota = document.getElementById("prenota");
-    // in Home c'è già la prenotazione: basta scorrere fin lì
-    if (id === "prenota" && location.hash === "#home" && !home.classList.contains("nascosta")) return vai.call(prenota, { behavior: "smooth" });
-    pagine.forEach(p => p.classList.toggle("nascosta", p.id !== id && !(id === "home" && p === prenota)));
+    pagine.forEach(p => p.classList.toggle("nascosta", p.id !== id));
+    document.getElementById("home-extra").classList.toggle("nascosta", id !== "home");
     document.querySelector("footer.site-footer").classList.toggle("nascosta", id !== "home");
     document.querySelectorAll('nav a[href^="#"]').forEach(a => a.classList.toggle("attiva", a.hash === "#" + id));
     if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
@@ -2533,6 +2562,25 @@ function tastiCalendario(giorno, da, a, servizio, barbiere) {
     <a class="btn-old" href="${google}" target="_blank" rel="noopener">📅 Aggiungi a Google Calendar</a>
     <a class="btn-old" href="data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}" download="barrios.ics">📅 iPhone / altro calendario</a></div>`;
 }
+</script>
+<script>
+// riquadri e crew della Home
+(() => {
+  const voci = document.getElementById("hx-voci"), crew = document.getElementById("hx-crew");
+  [["prenota","Prenota","La tua poltrona",0],["servizi","Listino","Tagli, barba, combo",2],["shop","Shop","Le nostre pomate",3],["galleria","Galleria","Vita di bottega",1],["clienti","Il tuo Barrio","Tessera e appuntamenti",4],["corsi","Ema on tour","Ciudad de México",5]].forEach(([id, titolo, sotto, n]) => {
+    const a = document.createElement("a");
+    a.href = "#" + id;
+    if (GALLERY_ITEMS[n]) a.style.backgroundImage = `linear-gradient(transparent 35%, #1a0f0aee), url("${GALLERY_ITEMS[n].img}")`;
+    a.innerHTML = `<b class="font-display">${titolo}</b><span>${sotto}</span>`;
+    voci.append(a);
+  });
+  document.querySelectorAll("#barber-pick button").forEach(b => {
+    const c = b.cloneNode(true);
+    c.removeAttribute("aria-pressed");
+    c.onclick = () => { b.click(); document.getElementById("prenota").scrollIntoView(); };
+    crew.append(c);
+  });
+})();
 </script>
 </body>
 </html>
