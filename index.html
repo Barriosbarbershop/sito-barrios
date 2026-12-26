@@ -1116,6 +1116,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
 .hx-nastro{margin:22px -12px;background:#2A1A12;color:#E8C877;text-align:center;padding:10px;font-family:var(--font-display)}
 .hx-crew{display:flex;justify-content:center;gap:12px}.hx-crew button{flex:1;max-width:130px;background:var(--paper);border:3px solid var(--gold);border-radius:12px;padding:8px;font:inherit;color:var(--ink);cursor:pointer}.hx-crew img{width:100%;border-radius:50%;display:block;margin-bottom:4px}
 .hx-info{text-align:center;background:var(--paper);border:5px solid var(--gold);border-radius:8px;padding:14px;margin-top:22px}.hx-info .btn-old{margin:4px}</style>
+<style>.timbri span.si{background:#ffe9a3;border-color:#e8c877;overflow:hidden;rotate:-10deg;box-shadow:0 0 8px #e8b83d}.timbri span img{width:100%;display:block}</style>
 </head>
 <body>
   <div class="barber-stripe"></div>
@@ -2415,7 +2416,7 @@ window.areaBella = (r, box) => {
     el("h3", "font-display", r.profile.name, t);
     el("div", "", v + (v === 1 ? " visita" : " visite") + " nell'ultimo anno", t);
     const g = el("div", "timbri", "", t);
-    for (let i = 0; i < 10; i++) { const c = el("span", i < v ? "si" : "", i < v ? "✂" : "", g); c.style.animationDelay = i * .1 + "s"; }
+    for (let i = 0; i < 10; i++) { const c = el("span", i < v ? "si" : "", "", g); if (i < v) { const im = el("img", "", "", c); im.src = "img/timbro-oro.png"; im.alt = "timbro"; } c.style.animationDelay = i * .1 + "s"; }
     t.onpointermove = e => { const q = t.getBoundingClientRect(); t.style.transform = `perspective(600px) rotateY(${((e.clientX - q.left) / q.width - .5) * 10}deg) rotateX(${(.5 - (e.clientY - q.top) / q.height) * 10}deg)`; };
     t.onpointerleave = () => t.style.transform = "";
     const a = [...r.bookings].sort((x, y) => x.start - y.start)[0];
