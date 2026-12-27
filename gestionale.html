@@ -5,7 +5,7 @@ body{margin:0;background:#141110;color:#F1E8D8;font:15px system-ui,sans-serif}ma
 input,select,button{font:inherit;padding:10px;border:1px solid #6b5a3a;border-radius:8px;background:#2b2522;color:#F1E8D8;box-sizing:border-box}button{cursor:pointer}
 .r{display:flex;gap:6px;margin:6px 0;align-items:stretch}.r>*{flex:1;min-width:0}.r>.freccia{flex:0 0 42px;font-size:1.4rem;padding:4px}.on{background:#A8402C}
 .pagina{display:flex;flex-direction:column;gap:10px}.agenda{min-width:0}aside{background:#211c1a;border:1px solid #6b5a3a;border-radius:10px;padding:10px;font-size:13px}
-@media(min-width:900px){.pagina{flex-direction:row;align-items:flex-start}.agenda{flex:1}aside{width:260px;position:sticky;top:8px}}
+@media(min-width:900px){.pagina{flex-direction:row;align-items:flex-start}.agenda{flex:1}.lato{width:260px;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}}
 summary{cursor:pointer;font-weight:700;padding:4px 0}.dis{border-left:3px solid #A8402C;padding:3px 8px;margin:6px 0}aside button{width:100%;margin-top:8px}
 .g{display:grid;grid-template-columns:46px repeat(3,minmax(0,1fr))}.head{position:sticky;top:0;background:#3a3330;z-index:2;text-align:center;font-weight:700}.head div{padding:12px 2px}
 .col{position:relative;height:1440px;border-left:1px solid #ddd5;background:repeating-linear-gradient(#000 0 71px,#ffffff38 71px 72px)}
@@ -16,6 +16,15 @@ summary{cursor:pointer;font-weight:700;padding:4px 0}.dis{border-left:3px solid 
 .ev b{display:block;font-size:13px}
 dialog{background:#2b2522;color:#F1E8D8;border:2px solid #B8903F;border-radius:10px;width:min(92vw,380px)}dialog::backdrop{background:#000b}
 dialog input,dialog select,dialog button,#login>*{width:100%;margin:4px 0}dialog a{color:#E8C877;margin-right:18px}[hidden]{display:none!important}
+.lato{display:flex;flex-direction:column;gap:12px;min-width:0}
+#box-buoni{flex:none;background:linear-gradient(160deg,#4a2018,#2a1a12);border:2px solid #E8C877;border-radius:14px;padding:14px;text-align:center}
+#box-buoni h2{margin:0;font:700 22px Georgia,serif;color:#E8C877;letter-spacing:.5px}#tit-buoni{font-size:13px;opacity:.8;margin:4px 0 10px}
+#b-dai{width:100%;background:#E8C877;color:#2a1a12;border-color:#E8C877;font-weight:700}
+.buono{background:#F1E8D8;color:#2A1A12;border-radius:12px;margin:12px 0 0;padding:12px;text-align:center;font-size:14px}
+.buono .premio{font:700 21px Georgia,serif;color:#A8402C;overflow-wrap:anywhere}.buono .chi{font-weight:700;margin-top:4px}
+.buono .scade{font-size:12px;border-top:2px dashed #B8903F;margin-top:10px;padding-top:8px}
+.buono a{display:block;margin:8px 0;padding:9px;border-radius:8px;background:#1f7a46;color:#fff;text-decoration:none;font-weight:700}
+.buono .az{display:flex;gap:6px}.buono button{flex:1;margin:0;background:transparent;color:#2A1A12;border-color:#B8903F;font-size:13px;padding:8px 4px}
 </style></head><body><main>
 <div id="login" hidden><h1>Barrio's Gestionale</h1><input id="pin" type="password" placeholder="Password">
 <label><input id="ricorda" type="checkbox" style="width:auto" checked> Ricordami su questo dispositivo</label><button class="on" onclick="entra()">Entra</button></div>
@@ -24,8 +33,9 @@ dialog input,dialog select,dialog button,#login>*{width:100%;margin:4px 0}dialog
 <div class="r"><button class="freccia" onclick="sposta(-1)" aria-label="Giorno prima">‹</button><div class="r" id="giorni" style="margin:0;flex:1"></div><button class="freccia" onclick="sposta(1)" aria-label="Giorno dopo">›</button></div>
 <div id="tot"></div><div id="attesa" style="color:#E8C877;min-height:1.3em"></div>
 <div class="g head" id="head"><div></div></div><div class="g" id="griglia"></div></div>
-<aside><button id="apri"></button><details id="box-pre"><summary id="tit-pre">Prenotazioni (0)</summary><div id="prenotazioni"></div></details><details id="box-dis"><summary id="tit-dis">Disdette (0)</summary><div id="disdette"></div></details>
-<details><summary id="tit-buoni">Buoni (0)</summary><button onclick="nuovoBuono()">🎁 Dai un buono</button><div id="buoni"></div></details><details><summary>Colori servizi</summary><div id="legenda"></div></details><button onclick="reset()">Reimposta password cliente</button><button onclick="esci()">Esci</button></aside></div></div>
+<div class="lato"><aside><button id="apri"></button><details id="box-pre"><summary id="tit-pre">Prenotazioni (0)</summary><div id="prenotazioni"></div></details><details id="box-dis"><summary id="tit-dis">Disdette (0)</summary><div id="disdette"></div></details>
+<details><summary>Colori servizi</summary><div id="legenda"></div></details><button onclick="reset()">Reimposta password cliente</button><button onclick="esci()">Esci</button></aside>
+<section id="box-buoni"><h2>🎁 Buoni regalo</h2><div id="tit-buoni">Nessun buono attivo</div><button id="b-dai" onclick="nuovoBuono()">+ Dai un buono</button><div id="buoni"></div></section></div></div></div>
 </main>
 <dialog id="det"><div id="info"></div><button id="del" class="on">Cancella</button><button onclick="det.close()">Chiudi</button></dialog>
 <dialog id="nuovo"><strong>Aggiungi</strong>
@@ -118,10 +128,12 @@ async function salvaBuono() {
   if (!await chiama(x)) buono.showModal();
 }
 function rigaBuono(x, dove) {
-  const riga = el('div', `${x.name} · ${x.testo} · scade il ${italiana(x.scade)}`, dove, 'dis');
-  const a = el('a', 'Avvisa su WhatsApp', el('div', '', riga));
+  const card = el('div', '', dove, 'buono');
+  el('div', x.testo, card, 'premio'); el('div', x.name, card, 'chi'); el('div', 'Valido fino al ' + italiana(x.scade), card, 'scade');
+  const a = el('a', 'Avvisa su WhatsApp', card);
   a.href = wa(x.tel) + '?text=' + encodeURIComponent(`Ciao ${x.name}! Hai un buono da Barrio's: ${x.testo}, valido fino al ${italiana(x.scade)}.`);
-  a.target = '_blank'; a.style.color = '#E8C877';
+  a.target = '_blank';
+  const riga = el('div', '', card, 'az');
   const azione = (testo, action, domanda) => el('button', testo, riga).onclick = async () => {
     if (confirm(domanda)) { det.close(); await chiama({ action, id: x.id }); }
   };
@@ -189,7 +201,7 @@ function mostra(r) {
     const riga = el('button', `${e.from} · ${e.name} (${e.barber.split(' ')[0]}) · ${e.service}${e.buoni && e.buoni.length ? ' 🎁' : ''}`, $('prenotazioni'));
     riga.style.textAlign = 'left'; riga.onclick = () => dettaglio(e);
   });
-  const buoni = r.buoni || []; $('tit-buoni').textContent = `Buoni (${buoni.length})`; $('buoni').textContent = '';
+  const buoni = r.buoni || []; $('tit-buoni').textContent = buoni.length === 1 ? '1 buono attivo' : buoni.length ? `${buoni.length} buoni attivi` : 'Nessun buono attivo'; $('buoni').textContent = '';
   buoni.forEach(x => rigaBuono(x, $('buoni')));
   $('tot').textContent = `${c.length} appuntamenti • ${durata(c.reduce((t, e) => t + lungo(e), 0))} • € ${c.reduce((t, e) => t + e.price, 0)}`;
   const dis = r.disdette || []; $('tit-dis').textContent = `Disdette (${dis.length})`; $('disdette').textContent = '';
