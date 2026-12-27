@@ -1,4 +1,5 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="manifest" href="gestionale.webmanifest"><link rel="apple-touch-icon" href="img/gest-apple.png"><link rel="icon" href="img/gest-192.png"><meta name="theme-color" content="#141110">
 <title>Barrio's – Gestionale</title><style>
 body{margin:0;background:#141110;color:#F1E8D8;font:15px system-ui,sans-serif}main{max-width:1300px;margin:auto;padding:8px}
 input,select,button{font:inherit;padding:10px;border:1px solid #6b5a3a;border-radius:8px;background:#2b2522;color:#F1E8D8;box-sizing:border-box}button{cursor:pointer}
@@ -148,4 +149,18 @@ pin = leggi('barrios-pin') || '';
 $(pin ? 'app' : 'login').hidden = false;
 vai(new Date());
 setInterval(() => { if (pin && !document.hidden && !det.open && !nuovo.open) chiama(); }, 120000);
+</script>
+<script>
+(() => {
+  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) return;
+  let invito = null;
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); invito = e; });
+  const b = document.createElement("button"); b.type = "button"; b.textContent = "Installa il gestionale";
+  b.style.cssText = "display:block;width:100%;margin-top:12px";
+  b.onclick = () => {
+    if (invito) { invito.prompt(); invito = null; return; }
+    alert("Android: menu ⋮ di Chrome, poi Installa app o Aggiungi a schermata Home.\niPhone: in Safari, Condividi, poi Aggiungi alla schermata Home.");
+  };
+  document.querySelector("main").append(b);
+})();
 </script></body></html>

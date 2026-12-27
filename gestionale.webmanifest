@@ -1,0 +1,30 @@
+{
+  "name": "Barrio's Gestionale",
+  "short_name": "Gestionale",
+  "start_url": "./gestionale.html",
+  "scope": "./gestionale.html",
+  "display": "standalone",
+  "background_color": "#141110",
+  "theme_color": "#141110",
+  "lang": "it",
+  "icons": [
+    {
+      "src": "img/gest-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/gest-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/gest-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
