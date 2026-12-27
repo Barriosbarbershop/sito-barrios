@@ -1725,7 +1725,8 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
     function computeSlotsForDuration(duration, busy = []) {
       // gli orari partono attaccati alla fine dell'appuntamento precedente
       const slots = [];
-      [[9 * 60, 13 * 60], [14 * 60, 19 * 60]].forEach(([apre, chiude]) => {
+      // pause e turni arrivano dall'agenda dentro "busy"
+      [[9 * 60, 19 * 60]].forEach(([apre, chiude]) => {
         let start = apre;
         const occupati = busy.filter(([x, y]) => y > apre && x < chiude).sort((p, q) => p[0] - q[0]);
         [...occupati, [chiude, chiude]].forEach(([x, y]) => {
