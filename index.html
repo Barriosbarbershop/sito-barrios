@@ -1117,6 +1117,11 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
 .hx-crew{display:flex;justify-content:center;gap:12px}.hx-crew button{flex:1;max-width:130px;background:var(--paper);border:3px solid var(--gold);border-radius:12px;padding:8px;font:inherit;color:var(--ink);cursor:pointer}.hx-crew img{width:100%;border-radius:50%;display:block;margin-bottom:4px}
 .hx-info{text-align:center;background:var(--paper);border:5px solid var(--gold);border-radius:8px;padding:14px;margin-top:22px}.hx-info .btn-old{margin:4px}</style>
 <style>.timbri span.si{background:#ffe9a3;border-color:#e8c877;overflow:hidden;rotate:-10deg;box-shadow:0 0 8px #e8b83d}.timbri span img{width:100%;display:block}</style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#8A9566">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Barrio's">
 </head>
 <body>
   <div class="barber-stripe"></div>
@@ -2594,6 +2599,27 @@ function tastiCalendario(giorno, da, a, servizio, barbiere) {
 (() => {
   const a = document.querySelector('#home a[href="#prenota"]'), b = document.querySelector("#home .recensione"), box = document.createElement("div");
   box.className = "hero-azioni"; a.before(box); box.append(a, b);
+})();
+</script>
+<script>if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("/sw.js");</script>
+<dialog id="come-app" style="max-width:min(90vw,380px);border:4px solid var(--gold);border-radius:10px;background:var(--paper);color:var(--ink);text-align:center">
+  <h3>Installa l'app Barrio's</h3><p id="come-testo"></p><button type="button" class="btn-old" onclick="this.closest('dialog').close()">Ho capito</button></dialog>
+<script>
+(() => {
+  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) return; // già installata
+  let invito = null;
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); invito = e; });
+  const box = document.createElement("div"); box.className = "hero-azioni"; box.style.marginTop = "12px";
+  [["android", "📲 App Android", "Apri il sito con Chrome, tocca il menu ⋮ e scegli Installa app o Aggiungi a schermata Home."],
+   ["ios", "🍎 App iPhone", "Apri il sito con Safari, tocca Condividi (quadrato con la freccia) e scegli Aggiungi alla schermata Home."]].forEach(([tipo, nome, testo]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn-old"; b.textContent = nome;
+    b.onclick = () => {
+      if (tipo === "android" && invito) { invito.prompt(); invito = null; return; }
+      document.getElementById("come-testo").textContent = testo; document.getElementById("come-app").showModal();
+    };
+    box.append(b);
+  });
+  document.querySelector("#home .hero-azioni").after(box);
 })();
 </script>
 </body>
