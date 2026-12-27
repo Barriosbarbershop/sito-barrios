@@ -31,7 +31,7 @@ dialog input,dialog select,dialog button,#login>*{width:100%;margin:4px 0}dialog
 <dialog id="nuovo"><strong>Aggiungi</strong>
 <select id="kind"><option value="cliente">Appuntamento cliente</option><option value="pausa">Pausa / chiusura</option></select>
 <select id="barber"></select><select id="service"></select>
-<input id="time" type="time"><input id="minutes" type="number" min="10" step="10" value="30" aria-label="Minuti">
+<input id="time" type="time"><input id="minutes" type="number" min="5" step="5" value="30" aria-label="Minuti">
 <input id="name" placeholder="Nome cliente"><input id="phone" type="tel" placeholder="Telefono">
 <button class="on" onclick="aggiungi()">Salva</button><button onclick="nuovo.close()">Chiudi</button></dialog>
 <dialog id="turno"><h3 id="t-nome"></h3>
@@ -42,7 +42,7 @@ Pause
 <div class="r"><input class="p-da" type="time" aria-label="Inizio pausa 1"><input class="p-a" type="time" aria-label="Fine pausa 1"></div>
 <div class="r"><input class="p-da" type="time" aria-label="Inizio pausa 2"><input class="p-a" type="time" aria-label="Fine pausa 2"></div>
 <div class="r"><input class="p-da" type="time" aria-label="Inizio pausa 3"><input class="p-a" type="time" aria-label="Fine pausa 3"></div>
-<label id="t-tutti-box"><input id="t-tutti" type="checkbox" style="width:auto"> Uguale da martedì a sabato</label>
+<label id="t-tutti-box"><input id="t-tutti" type="checkbox" style="width:auto"> Uguale martedì, mercoledì e venerdì</label>
 <button class="on" onclick="salvaTurno(false)">Salva</button><button id="t-togli" onclick="salvaTurno(true)">Torna all'orario settimanale</button><button onclick="turno.close()">Chiudi</button></dialog>
 <script>
 const AGENDA_URL = "https://script.google.com/macros/s/AKfycbyT3zHhM-iVdKu4Dfyt46VSUwPlVl1f9ZVYrU-JNLZqRvc9a2lFJf6IeMtNsOPcZPob5A/exec";
@@ -54,13 +54,15 @@ const iso = d => d.toLocaleDateString('sv-SE'), min = t => +t.slice(0,2) * 60 + 
 const ora = m => String(Math.floor(m / 60)).padStart(2,'0') + ':' + String(m % 60).padStart(2,'0');
 const durata = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + m % 60 + ' min' : ''}`;
 const lungo = e => e.from === 'Tutto' ? 0 : min(e.to) - min(e.from);
-const NORMALE = { on: true, da: 540, a: 1140, pause: [[780, 840]] };
+const BASE = { on: true, da: 540, a: 1140, pause: [] };
+let NORMALI = null;
+const normale = (nome, d) => (NORMALI && NORMALI[nome] && NORMALI[nome][d]) || BASE;
 const GIORNI_SETT = ['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
 let TURNI = null, chi = '';
 const giornoSett = date => (new Date(date + 'T12:00').getDay() + 6) % 7 + 1;
 function turnoDi(nome, date) {
   const t = TURNI && TURNI[nome];
-  return (t && (t.date[date] || t.sett[giornoSett(date)])) || NORMALE;
+  return (t && (t.date[date] || t.sett[giornoSett(date)])) || normale(nome, giornoSett(date));
 }
 function apriTurno(nome) {
   if (!TURNI) return alert('Per usare turni e pause aggiorna prima lo script Google, poi premi Aggiorna.');
@@ -73,7 +75,7 @@ function apriTurno(nome) {
 }
 function riempi() {
   const q = $('t-quando').value, t = TURNI[chi], date = $('date').value;
-  const x = q === 'data' ? turnoDi(chi, date) : t.sett[q] || NORMALE;
+  const x = q === 'data' ? turnoDi(chi, date) : t.sett[q] || normale(chi, q);
   $('t-on').checked = x.on; $('t-da').value = ora(x.da); $('t-a').value = ora(x.a);
   document.querySelectorAll('.p-da').forEach((e, i) => e.value = x.pause[i] ? ora(x.pause[i][0]) : '');
   document.querySelectorAll('.p-a').forEach((e, i) => e.value = x.pause[i] ? ora(x.pause[i][1]) : '');
@@ -93,7 +95,7 @@ async function salvaTurno(togli) {
     x = { on: $('t-on').checked, da: min($('t-da').value), a: min($('t-a').value), pause };
   }
   turno.close();
-  const ok = await chiama({ action: 'turno', barber: chi, quando: q === 'data' ? 'data' : 'sett', giorni: $('t-tutti').checked ? [2,3,4,5,6] : [q], turno: x });
+  const ok = await chiama({ action: 'turno', barber: chi, quando: q === 'data' ? 'data' : 'sett', giorni: $('t-tutti').checked ? [2,3,5] : [q], turno: x });
   if (!ok) turno.showModal();
 }
 let pin = '';
@@ -119,31 +121,34 @@ async function chiama(extra = { action: 'list' }) {
   } catch (_) { $('attesa').textContent = 'Connessione non riuscita: premi Aggiorna.'; return false; }
 }
 function mostra(r) {
-  TURNI = r.turni || null;
+  TURNI = r.turni || null; NORMALI = r.normali || null;
   const eventi = r.events, g = $('griglia'); g.textContent = '';
-  const ore = el('div', '', g, 'ore'); for (let m = 540; m < 1140; m += 30) el('span', ora(m), ore);
+  const orari = BARBIERI.map(n => turnoDi(n, $('date').value)), ev = eventi.filter(e => e.from !== 'Tutto');
+  const apre = Math.floor(Math.min(...orari.map(t => t.da), ...ev.map(e => min(e.from))) / 30) * 30;
+  const chiude = Math.ceil(Math.max(...orari.map(t => t.a), ...ev.map(e => min(e.to))) / 30) * 30;
+  const ore = el('div', '', g, 'ore'); for (let m = apre; m < chiude; m += 30) el('span', ora(m), ore);
   BARBIERI.forEach((nome, n) => {
     const suoi = eventi.filter(e => e.barber === nome || e.barber.toUpperCase().startsWith('CHIUSO'));
     const tot = suoi.filter(e => e.name).reduce((t, e) => t + lungo(e), 0);
     $('head').children[n + 1].textContent = nome.split(' ')[0] + ' ✎' + (tot ? ' · ' + durata(tot) : '');
-    const col = el('div', '', g, 'col'), t = turnoDi(nome, $('date').value);
-    (t.on ? [[540, t.da], [t.a, 1140], ...t.pause] : [[540, 1140]]).filter(([x, y]) => y > x).forEach(([x, y]) => {
-      const p = el('div', '', col, 'pausa'); p.style.top = (x - 540) * 2.4 + 'px'; p.style.height = (y - x) * 2.4 + 'px';
+    const col = el('div', '', g, 'col'), t = orari[n]; col.style.height = (chiude - apre) * 2.4 + 'px';
+    (t.on ? [[apre, t.da], [t.a, chiude], ...t.pause] : [[apre, chiude]]).filter(([x, y]) => y > x).forEach(([x, y]) => {
+      const p = el('div', '', col, 'pausa'); p.style.top = (x - apre) * 2.4 + 'px'; p.style.height = (y - x) * 2.4 + 'px';
     });
     col.onclick = ev => {
       if (ev.target !== col && ev.target.className !== 'pausa') return;
-      const tocco = 540 + Math.floor((ev.clientY - col.getBoundingClientRect().top) / 72) * 30;
-      // se un appuntamento finisce dentro la mezz'ora, parte da lì
-      const inizio = suoi.filter(e => e.from !== 'Tutto' && min(e.to) > tocco && min(e.to) < tocco + 30).reduce((m, e) => Math.max(m, min(e.to)), tocco);
+      const tocco = apre + Math.floor((ev.clientY - col.getBoundingClientRect().top) / 36) * 15;
+      // se un appuntamento finisce dentro il quarto d'ora, parte da lì
+      const inizio = suoi.filter(e => e.from !== 'Tutto' && min(e.to) > tocco && min(e.to) < tocco + 15).reduce((m, e) => Math.max(m, min(e.to)), tocco);
       $('barber').value = nome; $('time').value = ora(inizio); nuovo.showModal();
     };
     suoi.forEach(e => {
-      const tutto = e.from === 'Tutto', a = tutto ? 540 : Math.max(540, min(e.from)), b = tutto ? 1140 : Math.min(1140, min(e.to));
+      const tutto = e.from === 'Tutto', a = tutto ? apre : min(e.from), b = tutto ? chiude : min(e.to);
       if (b <= a) return;
       const k = el('button', '', col, 'ev');
       el('b', `${tutto ? 'Tutto il giorno' : e.from + ' · ' + durata(lungo(e))} · ${e.service || e.barber}`, k);
       el('span', e.name, k);
-      k.style.top = (a - 540) * 2.4 + 'px'; k.style.height = (b - a) * 2.4 - 2 + 'px';
+      k.style.top = (a - apre) * 2.4 + 'px'; k.style.height = (b - a) * 2.4 - 2 + 'px';
       if (e.name) k.style.background = colore(e.service);
       k.onclick = () => dettaglio(e);
     });

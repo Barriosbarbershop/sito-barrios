@@ -1230,7 +1230,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
     <div class="hx-crew" id="hx-crew"></div>
     <div class="hx-info">
       <h3 class="font-display">Passa a trovarci</h3>
-      <p>Mar – Sab · 09:00 – 19:00<br>Via P. Ruggeri da Stabello 72/A, Bergamo</p>
+      <p>Mar, Mer, Ven 09:00 – 19:00<br>Gio 13:00 – 22:00 · Sab 08:00 – 18:00<br>Via P. Ruggeri da Stabello 72/A, Bergamo</p>
       <a class="btn-old" href="https://www.google.com/maps/search/?api=1&query=Barrio%27s+Barber+Shop+Bergamo&query_place_id=ChIJf3HkUylRgUcRYMftK8xEs2s" target="_blank" rel="noopener">Come arrivare</a>
       <a class="btn-old" href="tel:+393516048101">Contatto</a>
       <a class="btn-old" href="#prenota">Prenota</a>
@@ -1453,7 +1453,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
               /><strong>Barrio's Barber Shop</strong></div>
       <div><h4>Contatti</h4><a href="https://www.google.com/maps/search/?api=1&query=Barrio%27s+Barber+Shop+Bergamo&query_place_id=ChIJf3HkUylRgUcRYMftK8xEs2s" target="_blank" rel="noopener">Via P. Ruggeri da Stabello 72/A<br>24123 Bergamo</a><br><a href="tel:+393516048101">+39 351 604 8101</a><br><a href="mailto:barriosbarbershopit@gmail.com">barriosbarbershopit@gmail.com</a></div>
-      <div><h4>Orari</h4>Mar – Sab: 09:00 – 19:00<br>Dom – Lun: chiuso</div>
+      <div><h4>Orari</h4>Mar, Mer, Ven: 09:00 – 19:00<br>Gio: 13:00 – 22:00<br>Sab: 08:00 – 18:00<br>Dom – Lun: chiuso</div>
     </div>
     <p class="pie-legale">Barrio's Barber Shop SNC · C.F. e P.IVA 04466590165 · © <span id="footer-year">2026</span><br><button type="button" class="ac-link" onclick="document.getElementById('privacy').showModal()">Informativa privacy</button></p>
   </footer>
@@ -1668,7 +1668,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
     }
 
     /* =====================================================================
-       LOGICA GIORNI (Mar-Sab) & ORARI (09:00-19:00, escluso 13:00-14:00)
+       LOGICA GIORNI (Mar-Sab) & ORARI: arrivano dall'agenda Google (turni e pause)
        ===================================================================== */
     function festivo(giorno) { // giorno: 'AAAA-MM-GG'
   const [y, m, d] = giorno.split('-').map(Number);
@@ -1726,7 +1726,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
       // gli orari partono attaccati alla fine dell'appuntamento precedente
       const slots = [];
       // pause e turni arrivano dall'agenda dentro "busy"
-      [[9 * 60, 19 * 60]].forEach(([apre, chiude]) => {
+      [[8 * 60, 22 * 60 + 15]].forEach(([apre, chiude]) => {
         let start = apre;
         const occupati = busy.filter(([x, y]) => y > apre && x < chiude).sort((p, q) => p[0] - q[0]);
         [...occupati, [chiude, chiude]].forEach(([x, y]) => {
