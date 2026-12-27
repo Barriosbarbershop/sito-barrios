@@ -1385,6 +1385,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
           <label><input type="checkbox" id="ac-resta" checked> Resta collegato</label>
           <button class="btn-old" style="width:100%;" type="submit" id="ac-vai">Accedi</button>
           <button type="button" class="ac-link" onclick="document.getElementById('privacy').showModal()">Informativa privacy</button>
+          <button type="button" id="ac-persa" class="ac-link" style="display:block">Password dimenticata?</button>
           <button type="button" id="ac-cambia" class="ac-link">Non hai un account? Registrati</button>
         </form>
         <div id="ac-dash" hidden><div id="ac-bella"></div><div id="ac-lista"></div><a class="btn-old recensione" href="https://search.google.com/local/writereview?placeid=ChIJf3HkUylRgUcRYMftK8xEs2s" target="_blank" rel="noopener">★ Lascia una recensione</a><button type="button" class="ac-link" id="ac-esci">Esci</button></div>
@@ -2488,8 +2489,38 @@ function leggiToken() { try { return localStorage.getItem("barrios-token") || se
     try { const c = JSON.parse(localStorage.getItem("barrios-area") || "null"); if (c && c.token === token) mostra(c.r); } catch (_) {}
     try { const r = await chiedi({ client: "list", token }); if (r.ok) { mostra(r); try { if (localStorage.getItem("barrios-token")) localStorage.setItem("barrios-area", JSON.stringify({ token, r })); } catch (_) {} } else if (r.expired) { dimentica(); mostra(null); } } catch (_) {}
   }
+  const rec = document.createElement("dialog"); rec.id = "recupera";
+  rec.style.cssText = "max-width:min(92vw,380px);background:var(--paper);color:var(--ink);border:4px solid var(--gold);border-radius:8px";
+  rec.innerHTML = `<h3>Password dimenticata</h3>
+    <p>Ti mandiamo un codice all'email del tuo account.</p>
+    <div class="tel" style="display:flex;gap:6px;align-items:center"><span>+39</span><input class="field-control" id="rec-phone" type="tel" placeholder="333 1234567" style="flex:1;min-width:0"></div>
+    <button type="button" class="btn-old" id="rec-manda" style="width:100%;margin:8px 0">Mandami il codice</button>
+    <div id="rec-2" hidden><p>Se il numero è registrato con un'email, il codice è in arrivo (controlla anche lo spam).</p>
+      <input class="field-control" id="rec-codice" inputmode="numeric" maxlength="6" placeholder="Codice di 6 cifre" autocomplete="one-time-code">
+      <input class="field-control" id="rec-pass" type="password" placeholder="Nuova password (almeno 8 caratteri)" autocomplete="new-password" style="margin-top:6px">
+      <button type="button" class="btn-old" id="rec-salva" style="width:100%;margin:8px 0">Salva la nuova password</button></div>
+    <p>Non hai messo l'email? <a href="https://wa.me/393516048101?text=Ciao%2C%20ho%20dimenticato%20la%20password%20del%20sito" target="_blank" rel="noopener">Scrivici su WhatsApp</a>.</p>
+    <button type="button" class="ac-link" id="rec-chiudi">Chiudi</button>`;
+  document.body.append(rec);
+  async function invia(bottone, dati, poi) {
+    bottone.disabled = true;
+    try { const r = await chiedi(dati); if (r.ok) await poi(r); else alert(r.error); } catch (_) { alert("Connessione non riuscita."); }
+    bottone.disabled = false;
+  }
+  $("ac-persa").onclick = () => { $("rec-phone").value = $("ac-phone").value; $("rec-codice").value = $("rec-pass").value = ""; $("rec-2").hidden = true; rec.showModal(); };
+  $("rec-chiudi").onclick = () => rec.close();
+  $("rec-manda").onclick = () => {
+    if ($("rec-phone").value.replace(/\D/g, "").length < 8) return alert("Scrivi il tuo numero di telefono.");
+    invia($("rec-manda"), { client: "codice", phone: tel39($("rec-phone").value) }, () => { $("rec-2").hidden = false; });
+  };
+  $("rec-salva").onclick = () => invia($("rec-salva"), { client: "nuovapass", phone: tel39($("rec-phone").value), codice: $("rec-codice").value, password: $("rec-pass").value }, async r => {
+    window.acToken = r.token;
+    try { localStorage.setItem("barrios-token", r.token); } catch (_) {}
+    rec.close(); await aggiorna(); alert("Password cambiata. Sei dentro!");
+  });
   $("ac-cambia").onclick = () => {
     nuovo = !nuovo;
+    $("ac-persa").style.display = nuovo ? "none" : "block";
     $("ac-nuovo").hidden = !nuovo; $("ac-name").required = $("ac-email").required = nuovo;
     $("ac-vai").textContent = nuovo ? "Crea account" : "Accedi";
     $("ac-cambia").textContent = nuovo ? "Hai già un account? Accedi" : "Non hai un account? Registrati";
