@@ -2384,6 +2384,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
     if (t) t.click();
   }
   function extra(r, box) {
+    (r.buoni || []).forEach(x => scheda(box, "🎁 Hai un buono!", x.testo + " · valido fino al " + x.scade.split("-").reverse().join("/") + ". Mostralo in bottega.").classList.add("festa"));
     const v = r.visite || 0;
     if (v && v % 10 === 0) scheda(box, "🎉 Premio sbloccato!", "Hai fatto " + v + " visite: ti aspetta " + PREMI.decimo + ".").classList.add("festa");
     else scheda(box, "🎁 Il tuo premio", "Ancora " + (10 - v % 10) + " visite e ottieni " + PREMI.decimo + ".");

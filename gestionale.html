@@ -24,8 +24,8 @@ dialog input,dialog select,dialog button,#login>*{width:100%;margin:4px 0}dialog
 <div class="r"><button class="freccia" onclick="sposta(-1)" aria-label="Giorno prima">‹</button><div class="r" id="giorni" style="margin:0;flex:1"></div><button class="freccia" onclick="sposta(1)" aria-label="Giorno dopo">›</button></div>
 <div id="tot"></div><div id="attesa" style="color:#E8C877;min-height:1.3em"></div>
 <div class="g head" id="head"><div></div></div><div class="g" id="griglia"></div></div>
-<aside><button id="apri"></button><details id="box-dis"><summary id="tit-dis">Disdette (0)</summary><div id="disdette"></div></details>
-<details><summary>Colori servizi</summary><div id="legenda"></div></details><button onclick="reset()">Reimposta password cliente</button><button onclick="esci()">Esci</button></aside></div></div>
+<aside><button id="apri"></button><details id="box-pre"><summary id="tit-pre">Prenotazioni (0)</summary><div id="prenotazioni"></div></details><details id="box-dis"><summary id="tit-dis">Disdette (0)</summary><div id="disdette"></div></details>
+<details><summary id="tit-buoni">Buoni (0)</summary><button onclick="nuovoBuono()">🎁 Dai un buono</button><div id="buoni"></div></details><details><summary>Colori servizi</summary><div id="legenda"></div></details><button onclick="reset()">Reimposta password cliente</button><button onclick="esci()">Esci</button></aside></div></div>
 </main>
 <dialog id="det"><div id="info"></div><button id="del" class="on">Cancella</button><button onclick="det.close()">Chiudi</button></dialog>
 <dialog id="nuovo"><strong>Aggiungi</strong>
@@ -34,6 +34,11 @@ dialog input,dialog select,dialog button,#login>*{width:100%;margin:4px 0}dialog
 <input id="time" type="time"><input id="minutes" type="number" min="5" step="5" value="30" aria-label="Minuti">
 <input id="name" placeholder="Nome cliente"><input id="phone" type="tel" placeholder="Telefono">
 <button class="on" onclick="aggiungi()">Salva</button><button onclick="nuovo.close()">Chiudi</button></dialog>
+<dialog id="buono"><strong>Dai un buono</strong>
+<input id="b-phone" type="tel" placeholder="Telefono"><input id="b-name" placeholder="Nome e cognome">
+<input id="b-testo" maxlength="120" placeholder="Cosa regali (es. Sconto 10 €)">
+<label>Scadenza<input id="b-scade" type="date"></label>
+<button class="on" onclick="salvaBuono()">Salva</button><button onclick="buono.close()">Chiudi</button></dialog>
 <dialog id="turno"><h3 id="t-nome"></h3>
 <select id="t-quando" onchange="riempi()"></select>
 <label><input id="t-on" type="checkbox" style="width:auto"> Lavora</label>
@@ -98,6 +103,31 @@ async function salvaTurno(togli) {
   const ok = await chiama({ action: 'turno', barber: chi, quando: q === 'data' ? 'data' : 'sett', giorni: $('t-tutti').checked ? [2,3,5] : [q], turno: x });
   if (!ok) turno.showModal();
 }
+const italiana = d => d.split('-').reverse().join('/');
+const wa = tel => 'https://wa.me/' + (tel.length <= 10 ? '39' : '') + tel.replace(/^00/, '');
+function nuovoBuono() {
+  const d = new Date(); d.setMonth(d.getMonth() + 3);
+  $('b-scade').value = iso(d); $('b-scade').min = iso(new Date());
+  $('b-phone').value = $('b-name').value = $('b-testo').value = '';
+  buono.showModal();
+}
+async function salvaBuono() {
+  const x = { action: 'buono', phone: $('b-phone').value, name: $('b-name').value.trim(), testo: $('b-testo').value.trim(), scade: $('b-scade').value };
+  if (!x.phone || !x.name || !x.testo || !x.scade) return alert('Compila tutti i campi.');
+  buono.close();
+  if (!await chiama(x)) buono.showModal();
+}
+function rigaBuono(x, dove) {
+  const riga = el('div', `${x.name} · ${x.testo} · scade il ${italiana(x.scade)}`, dove, 'dis');
+  const a = el('a', 'Avvisa su WhatsApp', el('div', '', riga));
+  a.href = wa(x.tel) + '?text=' + encodeURIComponent(`Ciao ${x.name}! Hai un buono da Barrio's: ${x.testo}, valido fino al ${italiana(x.scade)}.`);
+  a.target = '_blank'; a.style.color = '#E8C877';
+  const azione = (testo, action, domanda) => el('button', testo, riga).onclick = async () => {
+    if (confirm(domanda)) { det.close(); await chiama({ action, id: x.id }); }
+  };
+  azione('Usato ✓', 'buonoUsato', `Segnare come usato il buono di ${x.name}?`);
+  azione('Elimina', 'buonoElimina', `Eliminare il buono di ${x.name}?`);
+}
 let pin = '';
 function el(tag, text, parent, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e; }
 function leggi(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
@@ -147,13 +177,20 @@ function mostra(r) {
       if (b <= a) return;
       const k = el('button', '', col, 'ev');
       el('b', `${tutto ? 'Tutto il giorno' : e.from + ' · ' + durata(lungo(e))} · ${e.service || e.barber}`, k);
-      el('span', e.name, k);
+      el('span', (e.buoni && e.buoni.length ? '🎁 ' : '') + e.name, k);
       k.style.top = (a - apre) * 2.4 + 'px'; k.style.height = (b - a) * 2.4 - 2 + 'px';
       if (e.name) k.style.background = colore(e.service);
       k.onclick = () => dettaglio(e);
     });
   });
   const c = eventi.filter(e => e.name);
+  $('tit-pre').textContent = `Prenotazioni (${c.length})`; $('prenotazioni').textContent = '';
+  c.slice().sort((p, q) => p.from.localeCompare(q.from)).forEach(e => {
+    const riga = el('button', `${e.from} · ${e.name} (${e.barber.split(' ')[0]}) · ${e.service}${e.buoni && e.buoni.length ? ' 🎁' : ''}`, $('prenotazioni'));
+    riga.style.textAlign = 'left'; riga.onclick = () => dettaglio(e);
+  });
+  const buoni = r.buoni || []; $('tit-buoni').textContent = `Buoni (${buoni.length})`; $('buoni').textContent = '';
+  buoni.forEach(x => rigaBuono(x, $('buoni')));
   $('tot').textContent = `${c.length} appuntamenti • ${durata(c.reduce((t, e) => t + lungo(e), 0))} • € ${c.reduce((t, e) => t + e.price, 0)}`;
   const dis = r.disdette || []; $('tit-dis').textContent = `Disdette (${dis.length})`; $('disdette').textContent = '';
   dis.slice().reverse().forEach(d => el('div', `${d.from} · ${d.name} (${d.barber.split(' ')[0]})`, $('disdette'), 'dis'));
@@ -171,6 +208,7 @@ function dettaglio(e) {
     el('a', 'Chiama ' + e.phone, i).href = 'tel:' + e.phone;
     el('a', 'WhatsApp', i).href = 'https://wa.me/' + (e.phone.length <= 10 ? '39' : '') + e.phone.replace(/^00/, '');
   }
+  (e.buoni || []).forEach(x => rigaBuono(x, i));
   $('del').onclick = async () => { if (confirm('Cancellare questo evento?')) { det.close(); await chiama({ action: 'delete', id: e.id }); } };
   det.showModal();
 }
@@ -211,7 +249,7 @@ async function aggiungi() {
 pin = leggi('barrios-pin') || '';
 $(pin ? 'app' : 'login').hidden = false;
 vai(new Date());
-setInterval(() => { if (pin && !document.hidden && !det.open && !nuovo.open && !turno.open) chiama(); }, 120000);
+setInterval(() => { if (pin && !document.hidden && !det.open && !nuovo.open && !turno.open && !buono.open) chiama(); }, 120000);
 </script>
 <script>
 (() => {
