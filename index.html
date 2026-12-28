@@ -2820,7 +2820,7 @@ dialog.sposta-box{max-width:min(92vw,420px);background:var(--paper);color:var(--
 </script>
 <style>
 /* senza prenotazione dal sito: nascosta, non cancellata */
-body.solo-app #prenota,body.solo-app #ac-lista,body.solo-app #ac-bella .prossimo{display:none!important}
+body.solo-app #prenota{display:none!important}
 #app-nostra{max-width:min(90vw,380px);border:4px solid var(--gold);border-radius:10px;background:var(--paper);color:var(--ink);text-align:center}
 #app-nostra a,#app-nostra button{display:block;width:100%;margin:8px 0;box-sizing:border-box}
 </style>
@@ -2851,10 +2851,10 @@ body.solo-app #prenota,body.solo-app #ac-lista,body.solo-app #ac-bella .prossimo
   Element.prototype.scrollIntoView = function (o) { this.id === "prenota" ? apriApp() : vai.call(this, o); };
   const daLink = () => { if (location.hash === "#prenota") { location.hash = "home"; apriApp(); } };
   addEventListener("hashchange", daLink); daLink();
-  // area clienti: niente appuntamenti né posti liberi del sito
+  // area clienti: gli appuntamenti si vedono, i posti liberi del sito no
   const bella = window.areaBella;
   window.areaBella = (r, box) => {
-    bella({ ...r, liberi: [], bookings: [], ultima: null, dataUltima: 0 }, box);
+    bella({ ...r, liberi: [], ultima: null, dataUltima: 0 }, box);
     const b = box.querySelector(":scope > button.btn-old");
     if (b) { b.textContent = "Prenota con la nostra app"; b.onclick = apriApp; }
   };
