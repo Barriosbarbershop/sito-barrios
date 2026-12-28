@@ -26,6 +26,9 @@ dialog input,dialog select,dialog button,#login>*{width:100%;margin:4px 0}dialog
 .buono a{display:block;margin:8px 0;padding:9px;border-radius:8px;background:#1f7a46;color:#fff;text-decoration:none;font-weight:700}
 .buono .az{display:flex;gap:6px}.buono details{margin-top:8px;font-size:13px}.buono details button{width:100%;margin-top:6px}.buono button{flex:1;margin:0;background:transparent;color:#2A1A12;border-color:#B8903F;font-size:13px;padding:8px 4px}
 #turno label{display:block}#t-data,#turno .r label{width:100%;min-width:0}
+#box-timbri{border:1px solid #6b5a3a;border-radius:14px;padding:14px;background:#211c1a}#box-timbri h2{margin:0 0 8px;font:700 20px Georgia,serif;color:#E8C877;text-align:center}
+#box-timbri>button,#tm-cerca{width:100%}#tm-cerca{margin-top:8px}#timbri-lista{max-height:240px;overflow:auto}
+.riga-tm{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:14px}.riga-tm span{flex:1;min-width:0}.riga-tm button{padding:6px 10px}
 #b-cerca{width:100%;margin-top:10px}#buoni{max-height:260px;overflow:auto}
 .cliente{display:flex;justify-content:space-between;gap:8px;width:100%;margin-top:6px;background:#F1E8D8;color:#2A1A12;text-align:left}
 .cliente b{white-space:nowrap;color:#A8402C}#scheda a{color:#E8C877}#scheda .buono a{color:#fff;margin-right:0}.spesa{font-weight:700;font-size:16px}
@@ -40,7 +43,8 @@ dialog .buono button{width:auto}
 <div class="g head" id="head"><div></div></div><div class="g" id="griglia"></div></div>
 <div class="lato"><aside><button id="apri"></button><details id="box-pre"><summary id="tit-pre">Prenotazioni (0)</summary><div id="prenotazioni"></div></details><details id="box-dis"><summary id="tit-dis">Disdette (0)</summary><div id="disdette"></div></details>
 <details><summary>Colori servizi</summary><div id="legenda"></div></details><button onclick="reset()">Reimposta password cliente</button><button onclick="esci()">Esci</button></aside>
-<section id="box-buoni"><h2>🎁 Buoni regalo</h2><div id="tit-buoni">Nessun buono attivo</div><button id="b-dai" onclick="nuovoBuono()">+ Dai un buono</button><div id="richieste"></div><input id="b-cerca" type="search" placeholder="Cerca nome o numero" oninput="elencoBuoni()"><div id="buoni"></div></section></div></div></div>
+<section id="box-buoni"><h2>🎁 Buoni regalo</h2><div id="tit-buoni">Nessun buono attivo</div><button id="b-dai" onclick="nuovoBuono()">+ Dai un buono</button><div id="richieste"></div><input id="b-cerca" type="search" placeholder="Cerca nome o numero" oninput="elencoBuoni()"><div id="buoni"></div></section>
+<section id="box-timbri"><h2>⭐ Timbri</h2><button onclick="nuovoTimbro()">+ Dai un timbro</button><input id="tm-cerca" type="search" placeholder="Cerca nome o numero" oninput="elencoTimbri()"><div id="timbri-lista"></div></section></div></div></div>
 </main>
 <dialog id="det"><div id="info"></div><button id="del" class="on">Cancella</button><button onclick="det.close()">Chiudi</button></dialog>
 <dialog id="nuovo"><strong>Aggiungi</strong>
@@ -55,6 +59,10 @@ dialog .buono button{width:auto}
 <input id="b-testo" maxlength="120" placeholder="Descrizione (es. Sconto 10 €)">
 <label>Scadenza<input id="b-scade" type="date"></label>
 <button class="on" onclick="salvaBuono()">Salva</button><button onclick="buono.close()">Chiudi</button></dialog>
+<dialog id="timbro-d"><strong>Dai un timbro</strong>
+<input id="tm-phone" type="tel" placeholder="Telefono"><input id="tm-name" placeholder="Nome e cognome">
+<label>Quanti timbri<input id="tm-quanti" type="number" min="1" max="10" value="1"></label>
+<button class="on" onclick="salvaTimbro()">Salva</button><button onclick="document.getElementById('timbro-d').close()">Chiudi</button></dialog>
 <dialog id="scheda"><div id="s-corpo"></div><button id="s-nuovo" class="on">+ Dai un altro buono</button><button onclick="scheda.close()">Chiudi</button></dialog>
 <dialog id="turno"><h3 id="t-nome"></h3>
 <select id="t-quando" onchange="riempi()"></select>
@@ -265,6 +273,25 @@ function formSposta(e, i) {
     else $('date').value = prima;
   };
 }
+let TIMBRI = [];
+function nuovoTimbro() { $('tm-phone').value = $('tm-name').value = ''; $('tm-quanti').value = 1; $('timbro-d').showModal(); }
+async function salvaTimbro() {
+  const x = { action: 'timbro', phone: $('tm-phone').value, name: $('tm-name').value.trim(), quanti: Number($('tm-quanti').value) };
+  if (!x.phone || !x.name || !(x.quanti >= 1)) return alert('Scrivi numero, nome e quantità.');
+  $('timbro-d').close();
+  if (!await chiama(x)) $('timbro-d').showModal();
+}
+function elencoTimbri() {
+  const q = $('tm-cerca').value.trim().toLowerCase(), box = $('timbri-lista'); box.textContent = '';
+  $('tm-cerca').hidden = !TIMBRI.length;
+  TIMBRI.filter(x => x.name.toLowerCase().includes(q) || x.tel.includes(q.replace(/\s/g, ''))).sort((a, b) => a.name.localeCompare(b.name)).forEach(x => {
+    const riga = el('div', '', box, 'riga-tm');
+    el('span', `${x.name} · ${x.n % 10 || 10}/10${x.n % 10 === 0 ? ' 🎉 premio' : ''}`, riga);
+    [['−1', -1], ['+1', 1]].forEach(([testo, quanti]) => el('button', testo, riga).onclick = async () => {
+      if (confirm(`${quanti > 0 ? 'Aggiungere' : 'Togliere'} un timbro a ${x.name}?`)) await chiama({ action: 'timbro', phone: x.tel, quanti });
+    });
+  });
+}
 let pin = '';
 function el(tag, text, parent, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e; }
 function leggi(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
@@ -327,6 +354,7 @@ function mostra(r) {
     riga.style.textAlign = 'left'; riga.onclick = () => dettaglio(e);
   });
   BUONI = r.buoni || []; elencoBuoni(); elencoRichieste(r.richieste || []);
+  TIMBRI = r.timbri || []; elencoTimbri();
   if (r.scheda) STATS = r.scheda;
   if (scheda.open) disegnaScheda();
   $('tot').textContent = `${c.length} appuntamenti • ${durata(c.reduce((t, e) => t + lungo(e), 0))} • € ${c.reduce((t, e) => t + e.price, 0)}`;
@@ -388,7 +416,7 @@ async function aggiungi() {
 pin = leggi('barrios-pin') || '';
 $(pin ? 'app' : 'login').hidden = false;
 vai(new Date());
-setInterval(() => { if (pin && !document.hidden && !det.open && !nuovo.open && !turno.open && !buono.open && !scheda.open) chiama(); }, 120000);
+setInterval(() => { if (pin && !document.hidden && !det.open && !nuovo.open && !turno.open && !buono.open && !scheda.open && !$('timbro-d').open) chiama(); }, 120000);
 </script>
 <script>
 (() => {
