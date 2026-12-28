@@ -40,7 +40,7 @@ dialog .buono button{width:auto}
 <div class="g head" id="head"><div></div></div><div class="g" id="griglia"></div></div>
 <div class="lato"><aside><button id="apri"></button><details id="box-pre"><summary id="tit-pre">Prenotazioni (0)</summary><div id="prenotazioni"></div></details><details id="box-dis"><summary id="tit-dis">Disdette (0)</summary><div id="disdette"></div></details>
 <details><summary>Colori servizi</summary><div id="legenda"></div></details><button onclick="reset()">Reimposta password cliente</button><button onclick="esci()">Esci</button></aside>
-<section id="box-buoni"><h2>🎁 Buoni regalo</h2><div id="tit-buoni">Nessun buono attivo</div><button id="b-dai" onclick="nuovoBuono()">+ Dai un buono</button><input id="b-cerca" type="search" placeholder="Cerca nome o numero" oninput="elencoBuoni()"><div id="buoni"></div></section></div></div></div>
+<section id="box-buoni"><h2>🎁 Buoni regalo</h2><div id="tit-buoni">Nessun buono attivo</div><button id="b-dai" onclick="nuovoBuono()">+ Dai un buono</button><div id="richieste"></div><input id="b-cerca" type="search" placeholder="Cerca nome o numero" oninput="elencoBuoni()"><div id="buoni"></div></section></div></div></div>
 </main>
 <dialog id="det"><div id="info"></div><button id="del" class="on">Cancella</button><button onclick="det.close()">Chiudi</button></dialog>
 <dialog id="nuovo"><strong>Aggiungi</strong>
@@ -50,7 +50,7 @@ dialog .buono button{width:auto}
 <input id="name" placeholder="Nome cliente"><input id="phone" type="tel" placeholder="Telefono">
 <button class="on" onclick="aggiungi()">Salva</button><button onclick="nuovo.close()">Chiudi</button></dialog>
 <dialog id="buono"><strong>Dai un buono</strong>
-<input id="b-phone" type="tel" placeholder="Telefono"><input id="b-name" placeholder="Nome e cognome">
+<input id="b-phone" type="tel" placeholder="Telefono"><input id="b-name" placeholder="Per: nome e cognome"><input id="b-da" placeholder="Da: chi regala (facoltativo)">
 <input id="b-credito" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Credito prepagato in € (es. 700)">
 <input id="b-testo" maxlength="120" placeholder="Descrizione (es. Sconto 10 €)">
 <label>Scadenza<input id="b-scade" type="date"></label>
@@ -137,13 +137,14 @@ async function salvaTurno(togli) {
 const italiana = d => d.split('-').reverse().join('/');
 const wa = tel => 'https://wa.me/' + (tel.length <= 10 ? '39' : '') + tel.replace(/^00/, '');
 function nuovoBuono() {
+  RICHIESTA = null; $('b-da').value = '';
   const d = new Date(); d.setMonth(d.getMonth() + 3);
   $('b-scade').value = iso(d); $('b-scade').min = iso(new Date());
   $('b-phone').value = $('b-name').value = $('b-testo').value = $('b-credito').value = '';
   buono.showModal();
 }
 async function salvaBuono() {
-  const x = { action: 'buono', phone: $('b-phone').value, name: $('b-name').value.trim(), testo: $('b-testo').value.trim(), credito: $('b-credito').value, scade: $('b-scade').value };
+  const x = { action: 'buono', phone: $('b-phone').value, name: $('b-name').value.trim(), testo: $('b-testo').value.trim(), credito: $('b-credito').value, da: $('b-da').value.trim(), richiesta: RICHIESTA, scade: $('b-scade').value };
   if (!x.phone || !x.name || !(x.testo || x.credito) || !x.scade) return alert('Scrivi numero, nome, scadenza e il credito o la descrizione.');
   buono.close();
   if (!await chiama(x)) buono.showModal();
@@ -232,6 +233,38 @@ async function salvaFerie() {
   turno.close();
   if (!await chiama({ action: 'ferie', barber: chi, dal, al, tutti })) turno.showModal();
 }
+let RICHIESTA = null;
+function elencoRichieste(lista) {
+  const box = $('richieste'); box.textContent = '';
+  if (lista.length) el('strong', `Da incassare: ${lista.length}`, box);
+  lista.forEach(x => {
+    const card = el('div', '', box, 'buono');
+    el('div', `€ ${x.valore}`, card, 'premio'); el('div', x.testo, card); el('div', `${x.da} → ${x.name}`, card, 'chi');
+    const riga = el('div', '', card, 'az');
+    el('button', 'Pagato ✓', riga).onclick = () => {
+      nuovoBuono(); RICHIESTA = x.id;
+      const d = new Date(); d.setFullYear(d.getFullYear() + 1); $('b-scade').value = iso(d);
+      $('b-phone').value = x.tel; $('b-name').value = x.name; $('b-da').value = x.da; $('b-testo').value = x.testo; $('b-credito').value = x.credito || '';
+    };
+    el('button', 'Elimina', riga).onclick = async () => { if (confirm(`Eliminare la richiesta di ${x.da}?`)) await chiama({ action: 'richiestaElimina', id: x.id }); };
+  });
+}
+function formSposta(e, i) {
+  const d = el('details', '', i); el('summary', 'Sposta appuntamento', d);
+  const giorno = el('input', '', d); giorno.type = 'date'; giorno.value = $('date').value; giorno.setAttribute('aria-label', 'Nuovo giorno');
+  const orario = el('input', '', d); orario.type = 'time'; orario.step = 300; orario.value = e.from; orario.setAttribute('aria-label', 'Nuova ora');
+  const chi = el('select', '', d); BARBIERI.forEach(n => chi.add(new Option(n, n, n === e.barber, n === e.barber)));
+  el('button', 'Salva spostamento', d, 'on').onclick = async () => {
+    const date = giorno.value, time = orario.value, barber = chi.value;
+    if (!date || !time) return alert('Scegli giorno e ora.');
+    const t = turnoDi(barber, date), da = min(time), fine = da + min(e.to) - min(e.from);
+    const fuori = !t.on || da < t.da || fine > t.a || t.pause.some(([x, y]) => da < y && fine > x);
+    if (!confirm(`Spostare ${e.name} al ${italiana(date)} alle ${time} con ${barber}?${fuori ? '\nAttenzione: è fuori orario o in pausa.' : ''}`)) return;
+    det.close(); const prima = $('date').value; $('date').value = date;
+    if (await chiama({ action: 'sposta', id: e.id, date, time, barber })) vai(new Date(date + 'T12:00'));
+    else $('date').value = prima;
+  };
+}
 let pin = '';
 function el(tag, text, parent, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e; }
 function leggi(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
@@ -293,7 +326,7 @@ function mostra(r) {
     const riga = el('button', `${e.from} · ${e.name} (${e.barber.split(' ')[0]}) · ${e.service}${e.buoni && e.buoni.length ? ' 🎁' : ''}`, $('prenotazioni'));
     riga.style.textAlign = 'left'; riga.onclick = () => dettaglio(e);
   });
-  BUONI = r.buoni || []; elencoBuoni();
+  BUONI = r.buoni || []; elencoBuoni(); elencoRichieste(r.richieste || []);
   if (r.scheda) STATS = r.scheda;
   if (scheda.open) disegnaScheda();
   $('tot').textContent = `${c.length} appuntamenti • ${durata(c.reduce((t, e) => t + lungo(e), 0))} • € ${c.reduce((t, e) => t + e.price, 0)}`;
@@ -313,6 +346,7 @@ function dettaglio(e) {
     el('a', 'Chiama ' + e.phone, i).href = 'tel:' + e.phone;
     el('a', 'WhatsApp', i).href = 'https://wa.me/' + (e.phone.length <= 10 ? '39' : '') + e.phone.replace(/^00/, '');
   }
+  if (e.name && e.from !== 'Tutto') formSposta(e, i);
   (e.buoni || []).forEach(x => rigaBuono(x, i, e.price));
   $('del').onclick = async () => { if (confirm('Cancellare questo evento?')) { det.close(); await chiama({ action: 'delete', id: e.id }); } };
   det.showModal();

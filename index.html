@@ -1403,6 +1403,18 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
         <p class="section-sub">Le pomate che usiamo al banco.</p>
       </div>
       <div id="products-grid" class="products-grid"></div>
+      <div id="regalo">
+        <img src="img/buono-fronte.jpg" alt="Buono regalo Barrio's" loading="lazy">
+        <h3>Regala un buono</h3>
+        <p>Scegli i servizi oppure un saldo. Paghi in bottega.</p>
+        <div class="scelta"><button type="button" data-t="servizi" class="si">Servizi</button><button type="button" data-t="saldo">Saldo in €</button></div>
+        <div id="g-servizi"></div>
+        <div id="g-saldo" hidden><input class="field-control" id="g-importo" type="number" min="10" max="1000" placeholder="Importo in € (es. 50)" inputmode="numeric"></div>
+        <input class="field-control" id="g-per" placeholder="Per chi è? Nome e cognome">
+        <input class="field-control" id="g-tel" type="tel" placeholder="Il suo numero di telefono">
+        <p id="g-tot"></p>
+        <button type="button" class="btn-old" id="g-invia">Richiedi il buono</button>
+      </div>
     </div>
   </section>
 
@@ -2385,7 +2397,8 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
     if (t) t.click();
   }
   function extra(r, box) {
-    (r.buoni || []).forEach(x => scheda(box, "🎁 Hai un buono!", x.testo + " · valido fino al " + x.scade.split("-").reverse().join("/") + ". Mostralo in bottega.").classList.add("festa"));
+    if (window.passaporto) (r.buoni || []).forEach(x => window.passaporto(x, box));
+    (r.attesa || []).forEach(x => scheda(box, "⏳ Buono in attesa di pagamento", `${x.testo} · € ${x.valore} per ${x.per}. Paga in bottega e si attiva.`));
     const v = r.visite || 0;
     if (v && v % 10 === 0) scheda(box, "🎉 Premio sbloccato!", "Hai fatto " + v + " visite: ti aspetta " + PREMI.decimo + ".").classList.add("festa");
     else scheda(box, "🎁 Il tuo premio", "Ancora " + (10 - v % 10) + " visite e ottieni " + PREMI.decimo + ".");
@@ -2416,7 +2429,7 @@ window.areaBella = (r, box) => {
       if (!p) return;
       box.prepend(p);
       const primo = [...r.bookings].sort((x, y) => x.start - y.start)[0], riga = document.querySelectorAll("#ac-lista .ac-app")[r.bookings.indexOf(primo)];
-      if (riga) { p.querySelector(".azioni").append(riga.querySelector("button")); riga.remove(); }
+      if (riga) { p.querySelector(".azioni").append(...riga.querySelectorAll("button")); riga.remove(); }
     });
     clearInterval(timer); box.textContent = "";
     const v = r.visite || 0, t = el("div", "", "", box); t.id = "tessera";
@@ -2479,7 +2492,12 @@ function leggiToken() { try { return localStorage.getItem("barrios-token") || se
         try { const x = await chiedi({ client: "cancel", id: a.id, token: leggiToken() }); if (!x.ok) alert(x.error); } catch (_) { alert("Connessione non riuscita."); }
         aggiorna(); handleServiceOrDateChange();
       };
-      d.append(b); lista.append(d);
+      d.append(b);
+      if (a.canCancel) {
+        const m = document.createElement("button"); m.type = "button"; m.className = "btn-old sposta"; m.style.display = "block"; m.textContent = "Sposta";
+        m.onclick = () => window.apriSposta(a, aggiorna); d.append(m);
+      }
+      lista.append(d);
     });
   }
   async function aggiorna() {
@@ -2644,9 +2662,12 @@ function tastiCalendario(giorno, da, a, servizio, barbiere) {
   let invito = null;
   addEventListener("beforeinstallprompt", e => { e.preventDefault(); invito = e; });
   const box = document.createElement("div"); box.className = "hero-azioni"; box.style.marginTop = "12px";
-  [["android", "📲 App Android", "Apri il sito con Chrome, tocca il menu ⋮ e scegli Installa app o Aggiungi a schermata Home."],
-   ["ios", "🍎 App iPhone", "Apri il sito con Safari, tocca Condividi (quadrato con la freccia) e scegli Aggiungi alla schermata Home."]].forEach(([tipo, nome, testo]) => {
+  [["android", "App Android", "Apri il sito con Chrome, tocca il menu ⋮ e scegli Installa app o Aggiungi a schermata Home."],
+   ["ios", "App iPhone", "Apri il sito con Safari, tocca Condividi (quadrato con la freccia) e scegli Aggiungi alla schermata Home."]].forEach(([tipo, nome, testo]) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "btn-old"; b.textContent = nome;
+    // icone: robot Android e una mela intera grigia
+    b.insertAdjacentHTML("afterbegin", tipo === "android" ? '<img class="icona-app" src="img/android.png" alt="">'
+      : '<svg class="icona-app" viewBox="0 0 24 24" aria-hidden="true" fill="#8e8e93"><path d="M12 7c2-1.6 8-1.800 8 5 0 5-3 10-5.500 10-1 0-1.500-.6-2.500-.6s-1.500.6-2.500.6C7 22 4 17 4 12c0-6.800 6-6.600 8-5z"/><path d="M12.500 6c0-2.500 1.800-4.500 4.500-4.500C17 4 15.200 6 12.500 6z"/><path d="M11.400 7c0-2-.5-3.500-1.600-4.500l.9-.7c1.400 1.200 1.9 3 1.9 5.200z"/></svg>');
     b.onclick = () => {
       if (tipo === "android" && invito) { invito.prompt(); invito = null; return; }
       document.getElementById("come-testo").textContent = testo; document.getElementById("come-app").showModal();
@@ -2654,6 +2675,146 @@ function tastiCalendario(giorno, da, a, servizio, barbiere) {
     box.append(b);
   });
   document.querySelector("#home .hero-azioni").after(box);
+})();
+</script>
+<style>
+.passaporto{perspective:1200px;max-width:520px;margin:14px auto;background:#3a1712;border:2px solid #b8903f;border-radius:14px;padding:10px;color:#E8C877;text-align:center}
+.passaporto>button{display:block;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.passaporto img{display:block;width:100%;border-radius:6px}.passaporto .tit{display:block;letter-spacing:3px;font-weight:700;padding:2px 0 8px}
+.passaporto .invito{display:block;font-size:.85rem;padding-top:8px}
+.passaporto .dentro{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s}
+.passaporto .dentro>div{overflow:hidden;min-height:0}
+.passaporto .pagina{position:relative;container-type:inline-size;margin-top:8px;transform-origin:top;transform:rotateX(-100deg);transition:transform .6s;border-top:2px dashed #b8903f;padding-top:6px}
+.passaporto.aperto .dentro{grid-template-rows:1fr}.passaporto.aperto .pagina{transform:none}
+.passaporto .campo{position:absolute;color:#1b3a8a;font:700 3.4cqw/1.15 "Courier New",monospace;text-align:left;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.passaporto .campo.lungo{font-size:2.5cqw}.passaporto .foglio{position:relative}
+.passaporto.aperto .invito{visibility:hidden}
+.passaporto p{margin:8px 0 0;font-size:.85rem}
+#regalo{max-width:520px;margin:28px auto 0;background:var(--paper);color:var(--ink);border:4px solid var(--gold);border-radius:10px;padding:14px;text-align:center}
+#regalo img{width:100%;border-radius:6px}#regalo .field-control{display:block;width:100%;margin:8px 0}
+#regalo .scelta{display:flex;gap:8px;margin-bottom:8px}#regalo .scelta button{flex:1;padding:10px;border:2px solid var(--gold);background:none;border-radius:6px;font:inherit;cursor:pointer;color:inherit}
+#regalo .scelta .si{background:#a8402c;color:#fff}
+#g-servizi label{display:flex;gap:8px;align-items:center;text-align:left;padding:6px 0;border-bottom:1px dashed var(--sepia)}#g-servizi b{margin-left:auto;white-space:nowrap}
+dialog.sposta-box{max-width:min(92vw,420px);background:var(--paper);color:var(--ink);border:4px solid var(--gold);border-radius:8px}
+.sposta-box .field-control{display:block;width:100%;margin:6px 0}.sposta-box .ore-libere{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;max-height:220px;overflow:auto}
+.sposta-box .ore-libere button{padding:8px 10px;border:2px solid var(--gold);background:none;border-radius:6px;font:inherit;cursor:pointer;color:inherit}
+.occhio{background:none;border:0;text-decoration:underline;cursor:pointer;font:inherit;font-size:.85rem;color:inherit;padding:4px 0;display:block}
+.icona-app{width:20px;height:20px;object-fit:contain;vertical-align:-4px;margin-right:6px}
+</style>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const crea = (tag, testo, dove, cls) => { const e = document.createElement(tag); e.textContent = testo; if (cls) e.className = cls; dove.append(e); return e; };
+  const chiedi = async dati => (await fetch(AGENDA_URL, { method: "POST", body: JSON.stringify(dati) })).json();
+  const italiana = d => d.split("-").reverse().join("/");
+
+  // il buono come un passaporto: copertina e, aperto, la pagina con i dati
+  const aperti = new Set();
+  window.passaporto = (x, box) => {
+    const chiave = x.id || [x.testo, x.scade, x.credito].join("|");
+    if (box.querySelector(`[data-k="${chiave}"]`)) return;
+    const p = crea("div", "", box, "passaporto" + (aperti.has(chiave) ? " aperto" : ""));
+    p.dataset.k = chiave;
+    const copertina = crea("button", "", p); copertina.type = "button";
+    crea("span", "🎁 HAI UN BUONO", copertina, "tit");
+    const im = crea("img", "", copertina); im.src = "img/buono-fronte.jpg"; im.alt = "Buono regalo, copertina";
+    crea("span", "Tocca per aprire", copertina, "invito");
+    const pagina = crea("div", "", crea("div", "", crea("div", "", p, "dentro")), "pagina");
+    const foglio = crea("div", "", pagina, "foglio"), foto = crea("img", "", foglio); foto.src = "img/buono-retro.jpg"; foto.alt = "Buono regalo";
+    const valore = x.credito ? `€ ${x.resto}` + (x.resto < x.credito ? ` di € ${x.credito}` : "") : x.testo;
+    [[x.da || "Barrio's", 8, 37, 37], [x.per, 56, 41, 37], [valore, 20, 28, 10.6], [italiana(x.scade), 62, 35, 10.6]].forEach(([testo, sx, largo, giu]) => {
+      const c = crea("span", testo, foglio, "campo" + (testo.length > 17 ? " lungo" : "")); c.style.cssText = `left:${sx}%;width:${largo}%;bottom:${giu}%`;
+    });
+    crea("p", `${x.testo}${x.credito ? " · restano € " + x.resto : ""} · mostralo in bottega.`, pagina);
+    copertina.onclick = () => { p.classList.toggle("aperto") ? aperti.add(chiave) : aperti.delete(chiave); };
+  };
+
+  // spostare un appuntamento
+  window.apriSposta = (a, fatto) => {
+    const d = crea("dialog", "", document.body, "sposta-box");
+    crea("h3", "Sposta appuntamento", d); crea("p", `${a.service} · ora: ${a.when}`, d);
+    const chi = crea("select", "", d, "field-control");
+    ["Ema Manzoni", "Luca Flash", "Rafa Calixto"].forEach(n => chi.add(new Option(n, n, n === a.barber, n === a.barber)));
+    const giorno = crea("input", "", d, "field-control"); giorno.type = "date";
+    const iso = t => new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+    giorno.min = iso(Date.now()); giorno.max = iso(Date.now() + 89 * 864e5); giorno.value = iso(a.start);
+    const ore = crea("div", "", d, "ore-libere"), chiudi = crea("button", "Chiudi", d, "ac-link"); chiudi.type = "button";
+    chiudi.onclick = () => d.close(); d.onclose = () => d.remove();
+    let giro = 0;
+    async function carica() {
+      const mio = ++giro, g = giorno.value, n = chi.value; ore.textContent = "Cerco gli orari liberi...";
+      try {
+        const r = await (await fetch(`${AGENDA_URL}?date=${g}&barber=${encodeURIComponent(n)}&id=${encodeURIComponent(a.id)}`)).json();
+        if (mio !== giro) return;
+        ore.textContent = "";
+        const durata = Math.round((a.end - a.start) / 60000), adesso = new Date();
+        const oraRoma = +adesso.toLocaleTimeString("it-IT", { timeZone: "Europe/Rome", hour: "2-digit" }).slice(0, 2) * 60 + adesso.getMinutes();
+        for (let m = 480; m + durata <= 1335; m += 15) {
+          if (r.busy.some(([x, y]) => m < y && m + durata > x) || (g === iso(Date.now()) && m <= oraRoma)) continue;
+          const ora = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+          const b = crea("button", ora, ore); b.type = "button";
+          b.onclick = async () => {
+            if (!confirm(`Spostare al ${italiana(g)} alle ${ora} con ${n}?`)) return;
+            ore.textContent = "Sposto, attendi...";
+            try {
+              const x = await chiedi({ client: "sposta", id: a.id, date: g, time: ora, barber: n, token: leggiToken() });
+              if (!x.ok) { alert(x.error); return carica(); }
+              d.close(); alert("Appuntamento spostato."); fatto(); handleServiceOrDateChange();
+            } catch (_) { alert("Connessione non riuscita."); carica(); }
+          };
+        }
+        if (!ore.children.length) ore.textContent = "Nessun orario libero: prova un altro giorno o barbiere.";
+      } catch (_) { if (mio === giro) ore.textContent = "Connessione non riuscita."; }
+    }
+    chi.onchange = giorno.onchange = carica; d.showModal(); carica();
+  };
+
+  // buono regalo dallo shop
+  const PREZZI = { "Taglio Classico": 28, "BuzzCut": 28, "Taglio baby": 25, "Rasatura testa": 20, "Barba Deluxe": 30, "Modellatura veloce": 20,
+    "Rasatura italiana": 25, "Combo Taglio + Rasatura": 45, "Combo Deluxe": 50, "Combo Taglio + barba veloce": 45 };
+  let tipo = "servizi";
+  Object.entries(PREZZI).forEach(([n, euro]) => {
+    const l = crea("label", "", $("g-servizi")), c = crea("input", "", l); c.type = "checkbox"; c.value = n;
+    crea("span", n, l); crea("b", "€ " + euro, l);
+  });
+  const scelti = () => [...document.querySelectorAll("#g-servizi input:checked")].map(c => c.value);
+  const totale = () => {
+    const t = tipo === "saldo" ? Number($("g-importo").value) || 0 : scelti().reduce((s, n) => s + PREZZI[n], 0);
+    $("g-tot").textContent = t ? `Totale da pagare in bottega: € ${t}` : "";
+  };
+  $("regalo").addEventListener("input", totale);
+  document.querySelectorAll("#regalo .scelta button").forEach(b => b.onclick = () => {
+    tipo = b.dataset.t; $("g-servizi").hidden = tipo !== "servizi"; $("g-saldo").hidden = tipo !== "saldo";
+    document.querySelectorAll("#regalo .scelta button").forEach(x => x.classList.toggle("si", x === b)); totale();
+  });
+  $("g-invia").onclick = async () => {
+    if (!leggiToken()) { alert("Per richiedere un buono accedi o registrati."); return window.handleHeaderAuthClick(); }
+    $("g-invia").disabled = true;
+    try {
+      const r = await chiedi({ client: "richiedi", token: leggiToken(), tipo, servizi: scelti(), importo: $("g-importo").value, per: $("g-per").value, phone: $("g-tel").value });
+      if (!r.ok) alert(r.error);
+      else {
+        alert("Richiesta inviata! Passa in bottega a pagare: il buono si attiva subito dopo.");
+        $("g-per").value = $("g-tel").value = $("g-importo").value = ""; document.querySelectorAll("#g-servizi input").forEach(c => c.checked = false); totale();
+        window.disegnaArea();
+      }
+    } catch (_) { alert("Connessione non riuscita."); }
+    $("g-invia").disabled = false;
+  };
+
+  // vedere quello che si scrive nella password
+  document.querySelectorAll('input[type="password"]').forEach(campo => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "occhio"; b.textContent = "👁 Mostra password";
+    b.onclick = () => { const vedi = campo.type === "password"; campo.type = vedi ? "text" : "password"; b.textContent = vedi ? "🙈 Nascondi password" : "👁 Mostra password"; };
+    campo.after(b);
+  });
+
+  // ridisegna l'area ora che il passaporto è pronto
+  window.disegnaArea();
+
+  // credito richiesto per l'icona Android
+  const pie = document.querySelector("footer.pie") || document.body;
+  crea("p", "Il robot Android è riprodotto o modificato da un'opera creata e condivisa da Google, usata secondo la licenza Creative Commons Attribuzione 3.0.", pie, "pie-legale");
 })();
 </script>
 </body>
