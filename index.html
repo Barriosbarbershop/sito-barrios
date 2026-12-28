@@ -2858,11 +2858,12 @@ body.solo-app #prenota{display:none!important}
     const b = box.querySelector(":scope > button.btn-old");
     if (b) { b.textContent = "Prenota con la nostra app"; b.onclick = apriApp; }
   };
-  // i due pulsanti in Home aprono la vostra app invece di installare il sito
-  document.querySelectorAll(".icona-app").forEach((icona, i) => {
-    const b = icona.parentElement;
-    b.onclick = () => i === 0 ? window.open(APP.android, "_blank", "noopener") : APP.ios ? window.open(APP.ios, "_blank", "noopener") : $("app-nostra").showModal();
-  });
+  // in Home: un solo pulsante per la vostra app (sceglie da solo Play Store o App Store)
+  const scatola = document.querySelector(".icona-app")?.closest(".hero-azioni");
+  if (scatola) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "btn-old"; b.id = "scarica-app";
+    b.textContent = "Scarica la nostra app"; b.onclick = apriApp; scatola.replaceChildren(b);
+  }
 })();
 </script>
 </body>
