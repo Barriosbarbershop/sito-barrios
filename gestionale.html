@@ -13,7 +13,7 @@ summary{cursor:pointer;font-weight:700;padding:4px 0}.dis{border-left:3px solid 
 .head button{width:100%;padding:8px 2px;font-weight:700}#turno input[type=time]{margin:0}
 .pausa{position:absolute;left:0;right:0;background:repeating-linear-gradient(45deg,#000 0 8px,#555 8px 10px)}
 .ev{position:absolute;left:2px;right:2px;overflow:hidden;background:#555;border:1px solid #E8C877;border-radius:6px;padding:3px 6px;font-size:12px;line-height:1.3;text-align:left;color:#fff}
-.ev b{display:block;font-size:13px}
+.ev b{display:block;font-size:13px}.ev.mobile{user-select:none}@media(pointer:fine){.ev.mobile{cursor:grab}}.ev.mosso{z-index:3;opacity:.85;box-shadow:0 6px 18px #000a;cursor:grabbing}
 dialog{background:#2b2522;color:#F1E8D8;border:2px solid #B8903F;border-radius:10px;width:min(92vw,380px)}dialog::backdrop{background:#000b}
 dialog input,dialog select,dialog button,#login>*{width:100%;margin:4px 0}dialog a{color:#E8C877;margin-right:18px}[hidden]{display:none!important}
 .lato{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -273,6 +273,52 @@ function formSposta(e, i) {
     else $('date').value = prima;
   };
 }
+// ---- trascinare con il mouse (sul telefono resta "Sposta appuntamento")
+let TRASCINA = false;
+function trascina(giu, e, k, apre) {
+  if (giu.pointerType !== 'mouse' || giu.button !== 0 || TRASCINA) return;
+  giu.preventDefault();
+  const casa = k.parentElement, top = k.style.top, presa = giu.clientY - k.getBoundingClientRect().top, lungo = min(e.to) - min(e.from);
+  const etichetta = k.querySelector('b'), scritta = etichetta.textContent;
+  let x = giu.clientX, y = giu.clientY, mosso = false, ora2 = min(e.from), chi = e.barber, timer = 0;
+  const colonne = [...$('griglia').querySelectorAll('.col')];
+  const aggiorna = () => {
+    let n = colonne.findIndex(c => x < c.getBoundingClientRect().right);
+    if (n < 0) n = colonne.length - 1;
+    const col = colonne[n], r = col.getBoundingClientRect(), max = Math.floor((r.height / 2.4 - lungo) / 15) * 15;
+    const m = Math.max(0, Math.min(max, Math.round((y - presa - r.top) / 36) * 15));
+    ora2 = apre + m; chi = BARBIERI[n];
+    if (k.parentElement !== col) col.append(k);
+    k.style.top = m * 2.4 + 'px'; etichetta.textContent = `${ora(ora2)} – ${ora(ora2 + lungo)} · ${chi.split(' ')[0]}`;
+  };
+  const muovi = ev => {
+    x = ev.clientX; y = ev.clientY;
+    if (!mosso) {
+      if (Math.hypot(x - giu.clientX, y - giu.clientY) < 6) return;
+      mosso = TRASCINA = true; k.classList.add('mosso'); document.body.style.cursor = 'grabbing';
+      timer = setInterval(() => { const passo = y < 90 ? -12 : y > innerHeight - 50 ? 12 : 0; if (passo) scrollBy(0, passo); }, 30);
+    }
+    aggiorna();
+  };
+  const scorre = () => { if (mosso) aggiorna(); };
+  const rimetti = () => { casa.append(k); k.style.top = top; etichetta.textContent = scritta; };
+  const fine = async annulla => {
+    removeEventListener('pointermove', muovi); removeEventListener('pointerup', lascia); removeEventListener('pointercancel', molla);
+    removeEventListener('keydown', tasto); removeEventListener('scroll', scorre, true);
+    clearInterval(timer); document.body.style.cursor = '';
+    if (!mosso) return;
+    TRASCINA = false; k.classList.remove('mosso'); k.dataset.trascinato = '1'; setTimeout(() => delete k.dataset.trascinato, 50);
+    if (annulla || !k.isConnected || (ora2 === min(e.from) && chi === e.barber)) return rimetti();
+    const date = $('date').value, t = turnoDi(chi, date), a = ora2 + lungo;
+    const fuori = !t.on || ora2 < t.da || a > t.a || t.pause.some(([i, f]) => ora2 < f && a > i);
+    await new Promise(r => setTimeout(r, 30));
+    if (!confirm(`Spostare ${e.name || 'la pausa'} alle ${ora(ora2)} con ${chi}?${fuori ? '\nAttenzione: è fuori orario o in pausa.' : ''}`)) return rimetti();
+    if (!await chiama({ action: 'sposta', id: e.id, date, time: ora(ora2), barber: chi })) rimetti();
+  };
+  const lascia = () => fine(false), molla = () => fine(true), tasto = ev => { if (ev.key === 'Escape') fine(true); };
+  addEventListener('pointermove', muovi); addEventListener('pointerup', lascia); addEventListener('pointercancel', molla);
+  addEventListener('keydown', tasto); addEventListener('scroll', scorre, true);
+}
 let TIMBRI = [];
 function nuovoTimbro() { $('tm-phone').value = $('tm-name').value = ''; $('tm-quanti').value = 1; $('timbro-d').showModal(); }
 async function salvaTimbro() {
@@ -286,7 +332,7 @@ function elencoTimbri() {
   $('tm-cerca').hidden = !TIMBRI.length;
   TIMBRI.filter(x => x.name.toLowerCase().includes(q) || x.tel.includes(q.replace(/\s/g, ''))).sort((a, b) => a.name.localeCompare(b.name)).forEach(x => {
     const riga = el('div', '', box, 'riga-tm');
-    el('span', `${x.name} · ${x.n % 10 || 10}/10${x.n % 10 === 0 ? ' 🎉 premio' : ''}`, riga);
+    el('span', `${x.name} · ${x.n % 10 || 10}/10${x.n % 10 === 0 ? ' 🎉 taglio gratis' : ''}`, riga);
     [['−1', -1], ['+1', 1]].forEach(([testo, quanti]) => el('button', testo, riga).onclick = async () => {
       if (confirm(`${quanti > 0 ? 'Aggiungere' : 'Togliere'} un timbro a ${x.name}?`)) await chiama({ action: 'timbro', phone: x.tel, quanti });
     });
@@ -344,7 +390,8 @@ function mostra(r) {
       el('span', (e.buoni && e.buoni.length ? '🎁 ' : '') + e.name, k);
       k.style.top = (a - apre) * 2.4 + 'px'; k.style.height = (b - a) * 2.4 - 2 + 'px';
       if (e.name) k.style.background = colore(e.service);
-      k.onclick = () => dettaglio(e);
+      k.onclick = () => { if (!k.dataset.trascinato) dettaglio(e); };
+      if (!tutto && BARBIERI.includes(e.barber)) { k.classList.add('mobile'); k.onpointerdown = ev => trascina(ev, e, k, apre); }
     });
   });
   const c = eventi.filter(e => e.name);
@@ -416,7 +463,7 @@ async function aggiungi() {
 pin = leggi('barrios-pin') || '';
 $(pin ? 'app' : 'login').hidden = false;
 vai(new Date());
-setInterval(() => { if (pin && !document.hidden && !det.open && !nuovo.open && !turno.open && !buono.open && !scheda.open && !$('timbro-d').open) chiama(); }, 120000);
+setInterval(() => { if (pin && !TRASCINA && !document.hidden && !det.open && !nuovo.open && !turno.open && !buono.open && !scheda.open && !$('timbro-d').open) chiama(); }, 120000);
 </script>
 <script>
 (() => {

@@ -2384,7 +2384,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
     const l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); l.download = "barrios.ics"; l.click();
   }
   // PREMI: scrivete qui cosa regalate
-  const PREMI = { decimo: "un premio in bottega", compleanno: "un regalo in bottega" };
+  const PREMI = { decimo: "un taglio gratis", compleanno: "un regalo in bottega" };
   const scheda = (box, titolo, testo) => { const d = el("div", "scheda", "", box); el("h4", "", titolo, d); el("p", "", testo, d); return d; };
   async function prendi(x, ultima) {
     const s = document.getElementById("booking-service"), d = document.getElementById("booking-date"), b = document.getElementById("booking-barber");
@@ -2401,7 +2401,7 @@ section.hero{background:#2A1A12;border:10px solid var(--gold);outline:2px solid 
     (r.attesa || []).forEach(x => scheda(box, "⏳ Buono in attesa di pagamento", `${x.testo} · € ${x.valore} per ${x.per}. Paga in bottega e si attiva.`));
     const v = r.visite || 0;
     if (v && v % 10 === 0) scheda(box, "🎉 Premio sbloccato!", "Hai " + v + " timbri: ti aspetta " + PREMI.decimo + ".").classList.add("festa");
-    else scheda(box, "🎁 Il tuo premio", "Ancora " + (10 - v % 10) + " timbri e ottieni " + PREMI.decimo + ".");
+    else scheda(box, "🎁 Il tuo premio", "Ancora " + (10 - v % 10) + (v % 10 === 9 ? " timbro" : " timbri") + " e ottieni " + PREMI.decimo + ".");
     if (r.mese === new Date().getMonth() + 1) scheda(box, "🎂 Buon compleanno!", "Questo mese per te c'è " + PREMI.compleanno + ".").classList.add("festa");
     if (r.dataUltima) {
       const g = Math.floor((Date.now() - r.dataUltima) / 864e5), d = scheda(box, "✂️ È ora di tagliare?", g + " giorni dall'ultima visita.");
