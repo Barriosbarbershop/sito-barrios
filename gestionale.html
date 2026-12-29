@@ -33,36 +33,78 @@ dialog input,dialog select,dialog button,#login>*{width:100%;margin:4px 0}dialog
 .cliente{display:flex;justify-content:space-between;gap:8px;width:100%;margin-top:6px;background:#F1E8D8;color:#2A1A12;text-align:left}
 .cliente b{white-space:nowrap;color:#A8402C}#scheda a{color:#E8C877}#scheda .buono a{color:#fff;margin-right:0}.spesa{font-weight:700;font-size:16px}
 dialog .buono button{width:auto}
+#app{display:flex;gap:10px;align-items:flex-start}#viste{flex:1;min-width:0}#attesa{color:#E8C877;min-height:1.3em;font-size:13px}
+#menu{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:2px;background:#211c1a;border-top:1px solid #6b5a3a;padding:4px}
+#menu button{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border:0;background:transparent;font-size:10px;overflow:hidden}
+#menu button i{font-style:normal;font-size:20px}#menu button.qui{background:#A8402C;color:#fff}
+#menu b{position:absolute;top:2px;right:8px;min-width:17px;border-radius:9px;background:#E8C877;color:#2a1a12;font-size:11px;line-height:17px}
+main{padding-bottom:76px}
+@media(min-width:900px){#menu{position:sticky;top:8px;flex-direction:column;flex:0 0 96px;gap:8px;border:1px solid #6b5a3a;border-radius:14px;padding:8px}#menu button{flex:none;padding:12px 0;font-size:12px;border-radius:10px}#menu button i{font-size:24px}main{padding-bottom:8px}}
+.vista h2{margin:4px 0;font:700 24px Georgia,serif;color:#E8C877}.sotto{font-size:13px;opacity:.8;margin-bottom:6px}
+.oro{background:#E8C877;color:#2a1a12;border-color:#E8C877;font-weight:700}
+.scatola{background:#211c1a;border:1px solid #6b5a3a;border-radius:10px;padding:12px;margin-top:10px}.scatola>button{width:100%;margin-top:8px}
+#v-buoni,#v-timbri,#v-avvisi,#v-imp{max-width:640px;margin:auto}#v-clienti{max-width:820px;margin:auto}
+#buoni,#timbri-lista{max-height:none!important}
+.cl-testa,button.cl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.cl-testa{padding:8px 12px 4px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#E8C877;border-bottom:1px solid #6b5a3a}
+button.cl{width:100%;margin:0;text-align:left;border:0;border-bottom:1px solid #ffffff1f;border-radius:0;background:transparent;padding:12px}button.cl:hover{background:#2b2522}
+button.cl span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button.cl small{color:#E8C877;margin-left:8px}
+#sc-lista{max-height:45vh;overflow:auto}#scegli{width:min(94vw,460px)}dialog button.cl{margin:0}
+#cl-corpo button{margin:4px 0}
 </style></head><body><main>
 <div id="login" hidden><h1>Barrio's Gestionale</h1><input id="pin" type="password" placeholder="Password">
 <label><input id="ricorda" type="checkbox" style="width:auto" checked> Ricordami su questo dispositivo</label><button class="on" onclick="entra()">Entra</button></div>
-<div id="app" hidden><div class="pagina"><div class="agenda">
+<div id="app" hidden>
+<nav id="menu"></nav>
+<div id="viste"><div id="attesa"></div>
+<section class="vista" id="v-agenda">
 <div class="r"><button onclick="vai(new Date())">Oggi</button><input id="date" type="date" onchange="vai(new Date(this.value+'T12:00'))"><button onclick="chiama()">Aggiorna</button></div>
 <div class="r"><button class="freccia" onclick="sposta(-1)" aria-label="Giorno prima">‹</button><div class="r" id="giorni" style="margin:0;flex:1"></div><button class="freccia" onclick="sposta(1)" aria-label="Giorno dopo">›</button></div>
-<div id="tot"></div><div id="attesa" style="color:#E8C877;min-height:1.3em"></div>
-<div class="g head" id="head"><div></div></div><div class="g" id="griglia"></div></div>
-<div class="lato"><aside><button id="apri"></button><details id="box-pre"><summary id="tit-pre">Prenotazioni (0)</summary><div id="prenotazioni"></div></details><details id="box-dis"><summary id="tit-dis">Disdette (0)</summary><div id="disdette"></div></details>
-<details><summary>Colori servizi</summary><div id="legenda"></div></details><button onclick="reset()">Reimposta password cliente</button><button onclick="esci()">Esci</button></aside>
-<section id="box-buoni"><h2>🎁 Buoni regalo</h2><div id="tit-buoni">Nessun buono attivo</div><button id="b-dai" onclick="nuovoBuono()">+ Dai un buono</button><div id="richieste"></div><input id="b-cerca" type="search" placeholder="Cerca nome o numero" oninput="elencoBuoni()"><div id="buoni"></div></section>
-<section id="box-timbri"><h2>⭐ Timbri</h2><button onclick="nuovoTimbro()">+ Dai un timbro</button><input id="tm-cerca" type="search" placeholder="Cerca nome o numero" oninput="elencoTimbri()"><div id="timbri-lista"></div></section></div></div></div>
+<div class="r"><button id="nuovo-app" class="oro" onclick="nuovoApp()">+ Nuovo appuntamento</button><button id="apri"></button></div>
+<div id="tot"></div>
+<div class="g head" id="head"><div></div></div><div class="g" id="griglia"></div></section>
+<section class="vista" id="v-clienti" hidden><h2>👥 Clienti</h2><div id="cl-quanti" class="sotto"></div>
+<div class="r"><input id="cl-cerca" type="search" placeholder="Cerca nome o numero" oninput="elencoClienti()"><button class="oro" style="flex:0 0 auto" onclick="nuovoCliente()">+ Nuovo cliente</button></div>
+<div class="cl-testa"><span>Nome</span><span>Cellulare</span></div><div id="cl-lista"></div></section>
+<section class="vista" id="v-buoni" hidden><div id="box-buoni"><h2>🎁 Buoni regalo</h2><div id="tit-buoni">Nessun buono attivo</div><button id="b-dai" onclick="nuovoBuono()">+ Dai un buono</button><div id="richieste"></div><input id="b-cerca" type="search" placeholder="Cerca nome o numero" oninput="elencoBuoni()"><div id="buoni"></div></div></section>
+<section class="vista" id="v-timbri" hidden><div id="box-timbri"><h2>⭐ Timbri</h2><button onclick="nuovoTimbro()">+ Dai un timbro</button><input id="tm-cerca" type="search" placeholder="Cerca nome o numero" oninput="elencoTimbri()"><div id="timbri-lista"></div></div></section>
+<section class="vista" id="v-avvisi" hidden><h2>🔔 Avvisi</h2><div id="giorno-avvisi" class="sotto"></div>
+<details id="box-dis" class="scatola" open><summary id="tit-dis">Disdette (0)</summary><div id="disdette"></div></details>
+<details id="box-pre" class="scatola" open><summary id="tit-pre">Prenotazioni (0)</summary><div id="prenotazioni"></div></details></section>
+<section class="vista" id="v-imp" hidden><h2>⚙️ Impostazioni</h2>
+<div class="scatola"><strong>Orari, pause e ferie</strong><div class="r" id="imp-turni"></div></div>
+<details class="scatola" open><summary>Colori servizi</summary><div id="legenda"></div></details>
+<div class="scatola"><button onclick="reset()">Reimposta password cliente</button><button onclick="esci()">Esci</button></div></section>
+</div></div>
 </main>
 <dialog id="det"><div id="info"></div><button id="del" class="on">Cancella</button><button onclick="det.close()">Chiudi</button></dialog>
 <dialog id="nuovo"><strong>Aggiungi</strong>
 <select id="kind"><option value="cliente">Appuntamento cliente</option><option value="pausa">Pausa / chiusura</option></select>
+<button type="button" class="oro" onclick="scegliCliente(c => { $('name').value = c.name; $('phone').value = c.tel; $('kind').value = 'cliente'; })">👤 Scegli cliente</button>
 <select id="barber"></select><select id="service"></select>
 <input id="time" type="time"><input id="minutes" type="number" min="5" step="5" value="30" aria-label="Minuti">
 <input id="name" placeholder="Nome cliente"><input id="phone" type="tel" placeholder="Telefono">
 <button class="on" onclick="aggiungi()">Salva</button><button onclick="nuovo.close()">Chiudi</button></dialog>
 <dialog id="buono"><strong>Dai un buono</strong>
+<button type="button" class="oro" onclick="scegliCliente(c => { $('b-name').value = c.name; $('b-phone').value = c.tel; })">👤 Scegli cliente</button>
 <input id="b-phone" type="tel" placeholder="Telefono"><input id="b-name" placeholder="Per: nome e cognome"><input id="b-da" placeholder="Da: chi regala (facoltativo)">
 <input id="b-credito" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Credito prepagato in € (es. 700)">
 <input id="b-testo" maxlength="120" placeholder="Descrizione (es. Sconto 10 €)">
 <label>Scadenza<input id="b-scade" type="date"></label>
 <button class="on" onclick="salvaBuono()">Salva</button><button onclick="buono.close()">Chiudi</button></dialog>
 <dialog id="timbro-d"><strong>Dai un timbro</strong>
+<button type="button" class="oro" onclick="scegliCliente(c => { $('tm-name').value = c.name; $('tm-phone').value = c.tel; })">👤 Scegli cliente</button>
 <input id="tm-phone" type="tel" placeholder="Telefono"><input id="tm-name" placeholder="Nome e cognome">
 <label>Quanti timbri<input id="tm-quanti" type="number" min="1" max="10" value="1"></label>
 <button class="on" onclick="salvaTimbro()">Salva</button><button onclick="document.getElementById('timbro-d').close()">Chiudi</button></dialog>
+<dialog id="scegli"><strong>Scegli cliente</strong>
+<input id="sc-cerca" type="search" placeholder="Cerca nome o numero" oninput="elencoScelta()">
+<div class="cl-testa"><span>Nome</span><span>Cellulare</span></div><div id="sc-lista"></div>
+<button class="oro" id="sc-nuovo">+ Nuovo cliente</button><button onclick="document.getElementById('scegli').close()">Chiudi</button></dialog>
+<dialog id="cl-d"><strong id="cl-titolo"></strong>
+<input id="cl-name" placeholder="Nome e cognome"><input id="cl-phone" type="tel" placeholder="Telefono">
+<button class="on" id="cl-salva">Salva</button><button onclick="document.getElementById('cl-d').close()">Chiudi</button></dialog>
+<dialog id="cl-scheda"><div id="cl-corpo"></div><button onclick="document.getElementById('cl-scheda').close()">Chiudi</button></dialog>
 <dialog id="scheda"><div id="s-corpo"></div><button id="s-nuovo" class="on">+ Dai un altro buono</button><button onclick="scheda.close()">Chiudi</button></dialog>
 <dialog id="turno"><h3 id="t-nome"></h3>
 <select id="t-quando" onchange="riempi()"></select>
@@ -319,6 +361,79 @@ function trascina(giu, e, k, apre) {
   addEventListener('pointermove', muovi); addEventListener('pointerup', lascia); addEventListener('pointercancel', molla);
   addEventListener('keydown', tasto); addEventListener('scroll', scorre, true);
 }
+// ---- menu a sinistra (in basso sul telefono)
+const VOCI = [['agenda','📅','Agenda'],['clienti','👥','Clienti'],['buoni','🎁','Buoni'],['timbri','⭐','Timbri'],['avvisi','🔔','Avvisi'],['imp','⚙️','Imposta']];
+function apriVista(v) {
+  VOCI.forEach(([x]) => { $('v-' + x).hidden = x !== v; $('m-' + x).className = x === v ? 'qui' : ''; });
+  scrollTo(0, 0);
+}
+VOCI.forEach(([v, icona, nome]) => {
+  const b = el('button', '', $('menu')); b.id = 'm-' + v; b.type = 'button'; el('i', icona, b); el('span', nome, b); b.onclick = () => apriVista(v);
+});
+apriVista('agenda');
+function numerino(v, n) { const b = $('m-' + v); b.querySelector('b')?.remove(); if (n) el('b', n, b); }
+// ---- clienti
+let CLIENTI = [], SCELTO = null, VECCHIO_SCRIPT = false;
+try { CLIENTI = JSON.parse(leggi('barrios-g-clienti')) || []; } catch (_) {}
+const cellulare = t => '+' + t.replace(/^(39)(\d{3})(\d{3})(\d+)$/, '$1 $2 $3 $4');
+function righeClienti(box, q, tocca) {
+  const testo = q.trim().toLowerCase(), cifre = testo.replace(/[\s+]/g, '');
+  const trovati = CLIENTI.filter(c => c.name.toLowerCase().includes(testo) || (/^\d+$/.test(cifre) && c.tel.includes(cifre)));
+  box.textContent = '';
+  trovati.slice(0, 100).forEach(c => {
+    const b = el('button', '', box, 'cl'); b.type = 'button';
+    const nome = el('span', c.name, b); if (c.reg) el('small', '● sito', nome);
+    el('span', cellulare(c.tel), b); b.onclick = () => tocca(c);
+  });
+  if (!trovati.length) el('p', VECCHIO_SCRIPT ? 'Per avere la lista aggiorna lo script Google (Nuova versione).' : testo ? 'Nessun cliente trovato.' : 'Ancora nessun cliente.', box);
+  if (trovati.length > 100) el('p', `Altri ${trovati.length - 100}: scrivi il nome per cercarli.`, box);
+}
+function elencoClienti() {
+  $('cl-quanti').textContent = `${CLIENTI.length} in elenco · ${CLIENTI.filter(c => c.reg).length} registrati sul sito`;
+  righeClienti($('cl-lista'), $('cl-cerca').value, schedaBreve);
+}
+function elencoScelta() {
+  righeClienti($('sc-lista'), $('sc-cerca').value, c => { $('scegli').close(); SCELTO(c); });
+}
+function scegliCliente(poi) {
+  SCELTO = poi; $('sc-cerca').value = ''; elencoScelta(); $('scegli').showModal(); $('sc-cerca').focus();
+}
+$('sc-nuovo').onclick = () => { $('scegli').close(); nuovoCliente(null, SCELTO); };
+function nuovoCliente(c, poi) {
+  $('cl-titolo').textContent = c ? 'Modifica nome' : 'Nuovo cliente';
+  $('cl-name').value = c ? c.name : ''; $('cl-phone').value = c ? c.tel : ''; $('cl-phone').readOnly = !!c;
+  $('cl-salva').onclick = async () => {
+    const x = { action: 'clienteSalva', name: $('cl-name').value.trim(), phone: $('cl-phone').value };
+    if (!x.name || x.phone.replace(/\D/g, '').length < 8) return alert('Scrivi nome e numero.');
+    $('cl-d').close();
+    if (!await chiama(x)) return $('cl-d').showModal();
+    let t = x.phone.replace(/\D/g, '').replace(/^00/, ''); if (t.length <= 10) t = '39' + t;
+    if (poi) poi({ tel: t, name: x.name });
+  };
+  $('cl-d').showModal();
+}
+function schedaBreve(c) {
+  const d = $('cl-scheda'), i = $('cl-corpo'); i.textContent = '';
+  el('h3', c.name, i); el('p', cellulare(c.tel) + (c.reg ? ' · registrato sul sito' : ' · non registrato sul sito'), i);
+  el('a', 'Chiama', i).href = 'tel:+' + c.tel; const w = el('a', 'WhatsApp', i); w.href = 'https://wa.me/' + c.tel; w.target = '_blank';
+  el('p', `Timbri: ${c.timbri ? (c.timbri % 10 || 10) : 0}/10`, i, 'spesa');
+  const tasto = (testo, fai, cls) => { const b = el('button', testo, i, cls); b.type = 'button'; b.onclick = () => { d.close(); fai(); }; };
+  tasto('📅 Nuovo appuntamento', () => { apriVista('agenda'); nuovoApp(c); }, 'oro');
+  tasto('⭐ Dai un timbro', () => { nuovoTimbro(); $('tm-name').value = c.name; $('tm-phone').value = c.tel; });
+  tasto('🎁 Dai un buono', () => { nuovoBuono(); $('b-name').value = c.name; $('b-phone').value = c.tel; });
+  const buoni = BUONI.filter(x => x.tel === c.tel).length;
+  if (buoni) tasto(`Vedi i suoi buoni (${buoni})`, () => apriCliente(c.tel, c.name));
+  tasto('✎ Modifica nome', () => nuovoCliente(c));
+  if (c.reg) tasto('Reimposta password', () => { if (confirm(`Cancellare l'accesso al sito di ${c.name}? Potrà registrarsi di nuovo.`)) chiama({ action: 'reset', phone: c.tel }); });
+  else if (!c.timbri && !buoni) tasto("Togli dall'elenco", () => { if (confirm(`Togliere ${c.name} dall'elenco?`)) chiama({ action: 'clienteElimina', phone: c.tel }); });
+  d.showModal();
+}
+function nuovoApp(c) {
+  const adesso = new Date(), m = Math.min(1320, Math.max(540, Math.ceil((adesso.getHours() * 60 + adesso.getMinutes()) / 15) * 15));
+  $('time').value = ora(m); $('kind').value = 'cliente'; $('name').value = c ? c.name : ''; $('phone').value = c ? c.tel : '';
+  $('minutes').value = SERVIZI[$('service').selectedIndex][1];
+  nuovo.showModal();
+}
 let TIMBRI = [];
 function nuovoTimbro() { $('tm-phone').value = $('tm-name').value = ''; $('tm-quanti').value = 1; $('timbro-d').showModal(); }
 async function salvaTimbro() {
@@ -342,7 +457,7 @@ let pin = '';
 function el(tag, text, parent, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e; }
 function leggi(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
 function scrivi(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
-BARBIERI.forEach(n => { el('button', n.split(' ')[0] + ' ✎', $('head')).onclick = () => apriTurno(n); $('barber').add(new Option(n)); });
+BARBIERI.forEach(n => { el('button', n.split(' ')[0] + ' ✎', $('head')).onclick = () => apriTurno(n); el('button', n.split(' ')[0], $('imp-turni')).onclick = () => apriTurno(n); $('barber').add(new Option(n)); });
 $('barber').add(new Option('Tutta la bottega (chiusura)', 'CHIUSO'));
 SERVIZI.forEach(([n]) => { $('service').add(new Option(n)); el('div', n, $('legenda')).style.cssText = `background:${colore(n)};border-radius:5px;padding:2px 8px;margin:4px 0`; });
 $('service').onchange = () => $('minutes').value = SERVIZI[$('service').selectedIndex][1];
@@ -354,7 +469,9 @@ async function chiama(extra = { action: 'list' }) {
     if (!r.ok) { if (r.error === 'Password errata.') esci(); alert(r.error); $('attesa').textContent = ''; return false; }
     if (!pin) return false;
     $('login').hidden = true; $('app').hidden = false;
-    if (leggi('barrios-pin')) scrivi('barrios-g-' + date, JSON.stringify(r));
+    VECCHIO_SCRIPT = !r.clienti;
+    if (r.clienti) CLIENTI = r.clienti.sort((p, q) => p.name.localeCompare(q.name));
+    if (leggi('barrios-pin')) { scrivi('barrios-g-' + date, JSON.stringify({ ...r, clienti: undefined })); if (r.clienti) scrivi('barrios-g-clienti', JSON.stringify(CLIENTI)); }
     if (date === $('date').value) { mostra(r); $('attesa').textContent = ''; }
     if (r.conflitti && r.conflitti.length) alert('Salvato. Questi appuntamenti ora cadono fuori orario, avvisa i clienti:\n' + r.conflitti.join('\n'));
     return true;
@@ -402,10 +519,13 @@ function mostra(r) {
   });
   BUONI = r.buoni || []; elencoBuoni(); elencoRichieste(r.richieste || []);
   TIMBRI = r.timbri || []; elencoTimbri();
+  elencoClienti(); if ($('scegli').open) elencoScelta();
   if (r.scheda) STATS = r.scheda;
   if (scheda.open) disegnaScheda();
   $('tot').textContent = `${c.length} appuntamenti • ${durata(c.reduce((t, e) => t + lungo(e), 0))} • € ${c.reduce((t, e) => t + e.price, 0)}`;
   const dis = r.disdette || []; $('tit-dis').textContent = `Disdette (${dis.length})`; $('disdette').textContent = '';
+  numerino('avvisi', dis.length); numerino('buoni', (r.richieste || []).length);
+  $('giorno-avvisi').textContent = 'Giorno ' + italiana($('date').value) + ' (si cambia dall\'Agenda)';
   dis.slice().reverse().forEach(d => el('div', `${d.from} · ${d.name} (${d.barber.split(' ')[0]})`, $('disdette'), 'dis'));
   const apri = $('apri'); apri.textContent = r.aperto ? 'Giorno APERTO · tocca per chiudere' : 'Giorno CHIUSO · tocca per aprire';
   apri.style.background = r.aperto ? '#2E7D4F' : '#A8402C';
@@ -463,7 +583,7 @@ async function aggiungi() {
 pin = leggi('barrios-pin') || '';
 $(pin ? 'app' : 'login').hidden = false;
 vai(new Date());
-setInterval(() => { if (pin && !TRASCINA && !document.hidden && !det.open && !nuovo.open && !turno.open && !buono.open && !scheda.open && !$('timbro-d').open) chiama(); }, 120000);
+setInterval(() => { if (pin && !TRASCINA && !document.hidden && !document.querySelector('dialog[open]')) chiama(); }, 120000);
 </script>
 <script>
 (() => {
@@ -476,6 +596,6 @@ setInterval(() => { if (pin && !TRASCINA && !document.hidden && !det.open && !nu
     if (invito) { invito.prompt(); invito = null; return; }
     alert("Android: menu ⋮ di Chrome, poi Installa app o Aggiungi a schermata Home.\niPhone: in Safari, Condividi, poi Aggiungi alla schermata Home.");
   };
-  document.querySelector("main").append(b);
+  document.getElementById("v-imp").append(b);
 })();
 </script></body></html>
