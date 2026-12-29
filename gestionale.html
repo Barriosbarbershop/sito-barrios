@@ -124,7 +124,7 @@ Pause
 <script>
 const AGENDA_URL = "https://script.google.com/macros/s/AKfycbyT3zHhM-iVdKu4Dfyt46VSUwPlVl1f9ZVYrU-JNLZqRvc9a2lFJf6IeMtNsOPcZPob5A/exec";
 const $ = id => document.getElementById(id), det = $('det'), nuovo = $('nuovo');
-const BARBIERI = ['Ema Manzoni','Luca Flash','Rafa Calixto'], SERVIZI = [['BuzzCut',30],['Taglio Classico',40],['Taglio baby',30],['Rasatura testa',30],['Barba Deluxe',30],['Modellatura veloce',30],['Rasatura italiana',30],['Combo Taglio + Rasatura',60],['Combo Deluxe',90],['Combo Taglio + barba veloce',60]];
+const BARBIERI = ['Ema Manzoni','Luca Flash','Rafa Calixto'], SERVIZI = [['BuzzCut',30],['Taglio Classico',45],['Taglio baby',30],['Rasatura testa',30],['Barba Deluxe',30],['Modellatura veloce',30],['Rasatura italiana',30],['Combo Taglio + Rasatura',60],['Combo Deluxe',90],['Combo Taglio + barba veloce',60]];
 const COLORI = ['#B23A2B','#1F6F8B','#7B4FA0','#2E7D4F','#A8651A','#8C3F6B','#3F5BA9','#6B7A1F','#8A4B32','#00796B'];
 const colore = s => COLORI[SERVIZI.findIndex(x => x[0] === s)] || '#555';
 const iso = d => d.toLocaleDateString('sv-SE'), min = t => +t.slice(0,2) * 60 + +t.slice(3);
